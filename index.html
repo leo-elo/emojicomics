@@ -48,7 +48,7 @@
   @media (hover: hover) { button:not(:disabled):hover { background: var(--yellow); color: #000; } }
   button:focus-visible, a:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
   button:disabled { opacity: 0.3; cursor: default; }
-  #down.last { visibility: hidden; }
+  .none { visibility: hidden; }   /* nothing that way */
 
   footer { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 36px; }
   #tools { display: flex; gap: 8px; }
@@ -131,9 +131,9 @@
     // replace: moving between comics doesn't fill the browser's Back button
     $('comic').contentWindow.location.replace(new URL(`comics/${comics[c]}.html`, location.href));
     $('first').disabled = $('previous').disabled = c === 0;
-    $('down').classList.toggle('last', c === comics.length - 1);
-    $('left').disabled = s === 0;
-    $('right').disabled = s === SERIES.length - 1;
+    $('down').classList.toggle('none', c === comics.length - 1);
+    $('left').classList.toggle('none', s === 0);
+    $('right').classList.toggle('none', s === SERIES.length - 1);
   }
   // The whole comic is in view, with no scrolling: where its words would be under 11 pixels, it's arranged for a screen up
   // to MOST times larger and shown that much smaller. A longer comic scrolls, with part of the next panel showing below.
