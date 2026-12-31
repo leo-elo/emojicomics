@@ -145,6 +145,8 @@
     draw();
   }
   const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
+  const previousPanel = () => setPanel(panel - 1);   // before the first one, the whole comic
+  const tapped = x => panel >= 0 && x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // the left half goes back
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
   small.addEventListener('change', () => { if (!small.matches) setPanel(-1); });
 
@@ -203,7 +205,7 @@
     w.addEventListener('resize', fit);
     draw = fit;
     fit();
-    d.addEventListener('click', () => { if (small.matches) nextPanel(); });
+    d.addEventListener('click', e => { if (small.matches) tapped(e.clientX); });
     f.style.visibility = '';
     swipes(d);
   };
@@ -215,7 +217,8 @@
   $('right').onclick = () => series(s + 1);
 
   // Swipes move the comics as if they were laid out like the arrows: up brings the next comic, down the one before,
-  // left the next series, right the one before. Panel by panel, any swipe or tap brings the next panel. A comic that scrolls does so first, and a zoomed page moves as usual.
+  // left the next series, right the one before. Panel by panel, a swipe to the right
+  // or a tap on the left half goes back a panel, and the others go forward. A comic that scrolls does so first, and a zoomed page moves as usual.
   function swipes(d) {
     let from = null;
     const zoomed = () => window.visualViewport && visualViewport.scale > 1.05, page = d.scrollingElement;
@@ -236,9 +239,9 @@
       const t = e.changedTouches[0], x = t.screenX - from.x, y = t.screenY - from.y, { ends } = from;
       from = null;
       const far = Math.max(Math.abs(x), Math.abs(y));
-      if (far < 10 && d !== document && small.matches) { e.preventDefault(); nextPanel(); }   // a tap on the comic
+      if (far < 10 && d !== document && small.matches) { e.preventDefault(); tapped(t.clientX); }   // a tap on the comic
       if (far < 40) return;
-      if (panel >= 0) { nextPanel(); return; }
+      if (panel >= 0) { if (x > Math.abs(y)) previousPanel(); else nextPanel(); return; }
       if (Math.abs(x) > Math.abs(y)) { if (x < 0 ? s < SERIES.length - 1 : s > 0) series(s + (x < 0 ? 1 : -1)); }
       else if (y < 0 ? ends[1] && c < SERIES[s].comics.length - 1 : ends[0] && c > 0) comic(c + (y < 0 ? 1 : -1));
     });
