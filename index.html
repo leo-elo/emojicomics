@@ -34,6 +34,20 @@
   header { text-align: center; }
   h1 { margin: 0; color: var(--yellow); font-size: clamp(1.5rem, 5vmin + 0.5rem, 3rem); line-height: 1.15; }
   h2 { margin: 0; color: #fff; font-size: clamp(1rem, 2vmin + 0.5rem, 1.5rem); line-height: 1.3; font-weight: normal; }
+  h1 a { color: inherit; text-decoration: none; }
+
+  /* the first page: every story in a caption, with links to its first and latest comics */
+  #stories { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
+  .home main, .home #series, .home #view { display: none !important; }
+  #page:not(.home) #stories { display: none; }
+  #stories div { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 9px 0; }
+  #stories div:first-child { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
+  #stories h2 { display: flex; align-items: center; gap: 0.6em; flex: 0 1 32rem; padding: 0.55em 0.9em; color: #000; border-radius: 18px; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories span { font: 1.9em/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
+  #stories p { display: flex; gap: 10px; margin: 0; }
+  #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
+  @media (max-width: 700px) { #stories p { flex-direction: column; } #stories h2 { flex-grow: 1; } }
   #part { grid-area: p; position: relative; z-index: 1; margin: 0; text-align: center; font-size: clamp(0.875rem, 1.2vmin + 0.5rem, 1.125rem); line-height: 1.3; }
 
   /* the comic, with earlier above it, later below it, and the other series at its sides */
@@ -93,11 +107,12 @@
 </style>
 </head>
 <body>
-<div id="page">
+<div id="page" class="home">
   <header>
-    <h1>Leo's Emoji Comics</h1>
+    <h1><a href="#" title="All the stories">Leo's Emoji Comics</a></h1>
     <h2 id="series" aria-live="polite"></h2>
   </header>
+  <nav id="stories" aria-label="Stories"></nav>
   <main>
     <div id="up">
       <button id="first" title="Beginning of the series" aria-label="Beginning of the series"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L12 5L19 12M5 20L12 13L19 20"/></svg></button>
@@ -130,13 +145,38 @@
 
 <script>
   // Every series, oldest first, with its comics, oldest first: each name is a file in comics/, with the day it was published.
-  // story: the name used with the part number, as in “Welcome, part 1”
+  // story: the name used with the part number, as in “Welcome, part 1”; emoji: the first one in its first comic
   const SERIES = [
-    { title: 'Welcome to Emoji Comics', story: 'Welcome', comics: [['ec1', '2027-01-01'], ['ec2', '2027-01-01'], ['ec3', '2027-01-01'], ['ec4', '2027-01-01']] },
+    { title: 'Welcome to Emoji Comics', story: 'Welcome', emoji: '🙂', comics: [['ec1', '2027-01-01'], ['ec2', '2027-01-01'], ['ec3', '2027-01-01'], ['ec4', '2027-01-01']] },
   ];
 
   const $ = id => document.getElementById(id);
-  let s = SERIES.length - 1, c = SERIES[s].comics.length - 1;   // opens on the latest comic
+  let s = 0, c = 0;   // the comic showing: its series, and its place in it
+
+  // the first page: the stories, newest first, each in its own color
+  const COLORS = ['#7fdcff', '#fde801', '#ff9ecb', '#a5ee8c', '#ffb85c', '#cbb0ff'];
+  const address = (s, c) => `#${SERIES[s].story.toLowerCase().replace(/\s+/g, '-')}/${c + 1}`;
+  SERIES.forEach(({ title, emoji, comics }, i) => {
+    const row = document.createElement('div'), h2 = document.createElement('h2'), face = document.createElement('span'), links = document.createElement('p');
+    face.textContent = emoji; face.setAttribute('aria-hidden', 'true');
+    h2.style.background = COLORS[i % COLORS.length];
+    h2.append(face, title);
+    for (const [name, n] of [['Start', 0], ['Latest', comics.length - 1]]) {
+      const a = document.createElement('a');
+      a.href = address(i, n); a.textContent = name; a.setAttribute('aria-label', `${name}: ${title}`);
+      links.append(a);
+    }
+    row.append(h2, links);
+    $('stories').prepend(row);
+  });
+  // the address says what's showing: a comic, as in #welcome/2, or the stories
+  function route() {
+    const here = decodeURIComponent(location.hash);
+    for (let i = 0; i < SERIES.length; i++) for (let j = 0; j < SERIES[i].comics.length; j++) if (address(i, j) === here) { s = i; c = j; $('page').classList.remove('home'); show(); return; }
+    draw = () => {}; setPanel(-1);
+    $('page').classList.add('home');
+  }
+  window.addEventListener('hashchange', route);
 
   // panel by panel, on small screens: which panel is showing (-1: the whole comic)
   const small = matchMedia('(max-width: 700px), (max-height: 500px)');
@@ -175,6 +215,7 @@
   const MOST = 1.8;
   $('comic').onload = () => {
     const f = $('comic'), { contentDocument: d, contentWindow: w } = f, svg = d.querySelector('svg'), style = d.createElement('style');
+    if (!svg) return;   // no comic yet
     style.textContent = 'html { scrollbar-width: none; } html, body { background: #000 !important; } ::-webkit-scrollbar { display: none; }';
     d.head.append(style);
     let wide = 1, tall = 1, busy = false;   // the space the comic is told it has, compared to the real one
@@ -217,7 +258,9 @@
     f.style.visibility = '';
     swipes(d);
   };
-  const comic = n => { c = n; show(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; show(); };
+  // these replace the address, so the Back button returns to the stories
+  const go = () => { history.replaceState(null, '', address(s, c)); show(); };
+  const comic = n => { c = n; go(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; go(); };
   $('first').onclick = () => comic(0);
   $('previous').onclick = () => comic(c - 1);
   $('down').onclick = () => comic(c + 1);
@@ -233,7 +276,7 @@
     const ends = () => d === document ? [true, true] : [page.scrollTop <= 1, page.scrollTop + $('comic').clientHeight >= page.scrollHeight - 1];
     d.addEventListener('touchstart', e => {
       const t = e.touches[0];
-      from = e.touches.length > 1 || zoomed() || $('about').open ? null : { x: t.screenX, y: t.screenY, ends: ends() };
+      from = e.touches.length > 1 || zoomed() || $('about').open || $('page').classList.contains('home') ? null : { x: t.screenX, y: t.screenY, ends: ends() };
     }, { passive: true });
     d.addEventListener('touchmove', e => {
       if (!from) return;
@@ -265,7 +308,7 @@
   $('full').hidden = !request;
   $('full').onclick = () => (document.fullscreenElement || document.webkitFullscreenElement ? exit.call(document) : request.call(root));
 
-  show();
+  route();
 </script>
 </body>
 </html>
