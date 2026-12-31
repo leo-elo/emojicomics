@@ -1,17 +1,17 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<!-- Leo's Emoji Comics © 2027 Leonardo Flores (https://leonardoflores.net) -->
+<!-- Emoji Comics © 2027 Leonardo Flores (https://leonardoflores.net) -->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Leo's Emoji Comics</title>
+<title>Emoji Comics</title>
 <meta name="description" content="A creative project to explore comics &amp; emoji on the Web.">
 <meta name="author" content="Leonardo Flores">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://emojicomics.net/">
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="Leo's Emoji Comics">
-<meta property="og:title" content="Leo's Emoji Comics">
+<meta property="og:site_name" content="Emoji Comics">
+<meta property="og:title" content="Emoji Comics">
 <meta property="og:description" content="A creative project to explore comics &amp; emoji on the Web.">
 <meta property="og:url" content="https://emojicomics.net/">
 <meta property="og:image" content="https://emojicomics.net/images/ec1.png">
@@ -19,7 +19,7 @@
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="A three-panel comic with emoji characters: Welcome to Emoji Comics.">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Leo's Emoji Comics">
+<meta name="twitter:title" content="Emoji Comics">
 <meta name="twitter:description" content="A creative project to explore comics &amp; emoji on the Web.">
 <meta name="twitter:image" content="https://emojicomics.net/images/ec1.png">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🙂</text></svg>">
@@ -38,16 +38,29 @@
 
   /* the first page: every story in a caption, with links to its first and latest comics */
   #stories { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
-  .home main, .home #series, .home #view { display: none !important; }
+  .home main, .home #series, .home #view, .home #home, .story main, .story #view, .panels #home { display: none !important; }
   #page:not(.home) #stories { display: none; }
   #stories div { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 9px 0; }
   #stories div:first-child { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
-  #stories h2 { display: flex; align-items: center; gap: 0.6em; flex: 0 1 32rem; padding: 0.55em 0.9em; color: #000; border-radius: 18px; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories h2 { flex: 0 1 32rem; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories h2 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  @media (hover: hover) { #stories h2 a:hover, #series a:hover { text-decoration: underline; } }
   #stories span { font: 1.9em/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
   #stories p { display: flex; gap: 10px; margin: 0; }
   #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
   @media (max-width: 700px) { #stories p { flex-direction: column; } #stories h2 { flex-grow: 1; } }
+  #series a { color: inherit; text-decoration: none; }
+
+  /* a story's page: a small picture of every comic, with its date, joined by a line */
+  #issues { min-height: 0; overflow-y: auto; display: flex; padding: 14px 4px; }
+  #page:not(.story) #issues { display: none; }
+  #issues ol { position: relative; flex: 1; margin: auto 0; padding: 0; list-style: none; display: grid; grid-template-columns: repeat(auto-fit, clamp(120px, 40vw, 220px)); justify-content: center; gap: 36px 28px; }
+  #issues svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--color); stroke-width: 4; stroke-linejoin: round; pointer-events: none; }
+  #issues a { position: relative; display: block; color: #fff; text-align: center; text-decoration: none; font-size: 0.875rem; line-height: 1.35; -webkit-tap-highlight-color: transparent; }
+  #issues img { display: block; width: 100%; height: auto; border: 3px solid var(--color); border-radius: 10px; background: #000; }
+  #issues span { display: block; padding: 5px 0 3px; background: #000; }   /* the line passes behind the words */
+  @media (hover: hover) { #issues a:hover img { border-color: #fff; } #issues a:hover span { text-decoration: underline; } }
   #part { grid-area: p; position: relative; z-index: 1; margin: 0; text-align: center; font-size: clamp(0.875rem, 1.2vmin + 0.5rem, 1.125rem); line-height: 1.3; }
 
   /* the comic, with earlier above it, later below it, and the other series at its sides */
@@ -69,13 +82,13 @@
   #tools { display: flex; gap: 8px; }
   #tools button { width: 36px; height: 36px; font-size: 1.125rem; color: #fff; border-color: #fff; }
   @media (hover: hover) { #tools button:hover { background: #fff; color: #000; } }
-  footer small { font-size: 0.875rem; }
+  footer small { font-size: 0.875rem; text-align: right; }
   a { color: var(--yellow); }
 
   /* panel by panel, on small screens: one panel as large as the screen allows, with the tools in the corner */
   #view { display: none; }
   @media (max-width: 700px), (max-height: 500px) { #view { display: grid; } }
-  #view svg, #make svg { width: 20px; height: 20px; stroke-width: 2; }
+  #view svg, #make svg, #home svg { width: 20px; height: 20px; stroke-width: 2; }
   .panels #view .one, #page:not(.panels) #view .all { display: none; }
   .panels header, .panels #up, .panels main > button, .panels #part, .panels small { visibility: hidden; }
   .panels #frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 2; }
@@ -109,10 +122,11 @@
 <body>
 <div id="page" class="home">
   <header>
-    <h1><a href="#" title="All the stories">Leo's Emoji Comics</a></h1>
-    <h2 id="series" aria-live="polite"></h2>
+    <h1><a href="#" title="Home">Emoji Comics</a></h1>
+    <h2 id="series" aria-live="polite"><a title="All the comics in this story"></a></h2>
   </header>
   <nav id="stories" aria-label="Stories"></nav>
+  <nav id="issues" aria-label="Comics in this story"></nav>
   <main>
     <div id="up">
       <button id="first" title="Beginning of the series" aria-label="Beginning of the series"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L12 5L19 12M5 20L12 13L19 20"/></svg></button>
@@ -126,6 +140,7 @@
   </main>
   <footer>
     <div id="tools">
+      <button id="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12L12 3L21.5 12M5 10V21H10V14.5H14V21H19V10"/></svg></button>
       <button id="help" title="About" aria-label="About">?</button>
       <button id="view"><svg class="one" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="1"/></svg><svg class="all" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3H12V21H2ZM15 3H22V10.5H15ZM15 13.5H22V21H15Z"/></svg></button>
       <button id="full" title="Fullscreen" aria-label="Fullscreen">⛶</button>
@@ -135,7 +150,7 @@
   </footer>
 
   <dialog id="about" aria-labelledby="aboutTitle">
-    <h2 id="aboutTitle">Leo's Emoji Comics</h2>
+    <h2 id="aboutTitle">Emoji Comics</h2>
     <p>A creative project to explore comics &amp; emoji on the Web, by <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a>.</p>
     <p>Made with <a href="https://leo-elo.github.io/tools/emojicomics/" target="_blank" rel="noopener">Emojicomics</a>, a tool to create emoji comics.</p>
     <p>© 2027 Leonardo Flores</p>
@@ -155,12 +170,17 @@
 
   // the first page: the stories, newest first, each in its own color
   const COLORS = ['#7fdcff', '#fde801', '#ff9ecb', '#a5ee8c', '#ffb85c', '#cbb0ff'];
-  const address = (s, c) => `#${SERIES[s].story.toLowerCase().replace(/\s+/g, '-')}/${c + 1}`;
+  const color = s => COLORS[s % COLORS.length];
+  const storyAddress = s => '#' + SERIES[s].story.toLowerCase().replace(/\s+/g, '-');
+  const address = (s, c) => `${storyAddress(s)}/${c + 1}`;
+  const date = day => new Date(day + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
   SERIES.forEach(({ title, emoji, comics }, i) => {
-    const row = document.createElement('div'), h2 = document.createElement('h2'), face = document.createElement('span'), links = document.createElement('p');
+    const row = document.createElement('div'), h2 = document.createElement('h2'), all = document.createElement('a'), face = document.createElement('span'), links = document.createElement('p');
     face.textContent = emoji; face.setAttribute('aria-hidden', 'true');
-    h2.style.background = COLORS[i % COLORS.length];
-    h2.append(face, title);
+    all.href = storyAddress(i);
+    all.style.background = color(i);
+    all.append(face, title);
+    h2.append(all);
     for (const [name, n] of [['Start', 0], ['Latest', comics.length - 1]]) {
       const a = document.createElement('a');
       a.href = address(i, n); a.textContent = name; a.setAttribute('aria-label', `${name}: ${title}`);
@@ -169,12 +189,48 @@
     row.append(h2, links);
     $('stories').prepend(row);
   });
-  // the address says what's showing: a comic, as in #welcome/2, or the stories
+  // a story's page: its comics in order, each with its social media image
+  function showStory(i) {
+    const list = document.createElement('ol'), line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    nameStory(i);
+    list.style.setProperty('--color', color(i));
+    line.setAttribute('aria-hidden', 'true');
+    line.append(document.createElementNS('http://www.w3.org/2000/svg', 'path'));
+    SERIES[i].comics.forEach(([name, day], j) => {
+      const item = document.createElement('li'), a = document.createElement('a'), img = new Image(1200, 630), words = document.createElement('span');
+      img.src = `images/${name}.png`; img.alt = '';
+      words.append(`Part ${j + 1}`, document.createElement('br'), date(day));
+      a.href = address(i, j); a.append(img, words);
+      item.append(a); list.append(item);
+    });
+    list.prepend(line);
+    $('issues').replaceChildren(list);
+    new ResizeObserver(() => join(list)).observe(list);
+  }
+  // the line goes from each picture to the next; at the end of a row, down and back between the rows
+  function join(list) {
+    const o = list.getBoundingClientRect(), at = [...list.querySelectorAll('a')].map(a => {
+      const p = a.querySelector('img').getBoundingClientRect(), b = a.getBoundingClientRect();
+      return { x: p.left + p.width / 2 - o.left, y: p.top + p.height / 2 - o.top, top: p.top - o.top, bottom: b.bottom - o.top };
+    });
+    list.querySelector('path').setAttribute('d', at.map((q, i) => {
+      const last = at[i - 1];
+      if (!last) return `M${q.x} ${q.y}`;
+      const middle = (Math.max(...at.filter(r => r.top === last.top).map(r => r.bottom)) + q.top) / 2;
+      return q.top === last.top ? `H${q.x}` : `V${middle}H${q.x}V${q.y}`;
+    }).join(''));
+  }
+  const nameStory = i => { const a = $('series').firstElementChild; a.textContent = SERIES[i].title; a.href = storyAddress(i); };
+  const showing = kind => { for (const k of ['home', 'story']) $('page').classList.toggle(k, k === kind); };
+
+  // the address says what's showing: a comic, as in #welcome/2, a story, as in #welcome, or the first page
   function route() {
     const here = decodeURIComponent(location.hash);
-    for (let i = 0; i < SERIES.length; i++) for (let j = 0; j < SERIES[i].comics.length; j++) if (address(i, j) === here) { s = i; c = j; $('page').classList.remove('home'); show(); return; }
+    for (let i = 0; i < SERIES.length; i++) for (let j = 0; j < SERIES[i].comics.length; j++) if (address(i, j) === here) { s = i; c = j; showing('comic'); show(); return; }
     draw = () => {}; setPanel(-1);
-    $('page').classList.add('home');
+    const i = SERIES.findIndex((_, i) => storyAddress(i) === here);
+    showing(i < 0 ? 'home' : 'story');
+    if (i >= 0) showStory(i);
   }
   window.addEventListener('hashchange', route);
 
@@ -191,6 +247,7 @@
   const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
   const previousPanel = () => setPanel(panel - 1);   // before the first one, the whole comic
   const tapped = x => panel >= 0 && x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // the left half goes back
+  $('home').onclick = () => { location.hash = ''; };
   $('make').onclick = () => window.open('https://leo-elo.github.io/tools/emojicomics/', '_blank', 'noopener');
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
   small.addEventListener('change', () => { if (!small.matches) setPanel(-1); });
@@ -198,8 +255,8 @@
   function show() {
     setPanel(-1);
     const { title, story, comics } = SERIES[s], [name, day] = comics[c];
-    $('series').textContent = title;
-    $('part').textContent = `${story}, part ${c + 1} · ${new Date(day + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' })}`;
+    nameStory(s);
+    $('part').textContent = `${story}, part ${c + 1} · ${date(day)}`;
     $('comic').title = `${title}, comic ${c + 1} of ${comics.length}`;
     draw = () => {}; panels = [];
     $('comic').style.visibility = 'hidden';   // until it's in place
@@ -258,7 +315,7 @@
     f.style.visibility = '';
     swipes(d);
   };
-  // these replace the address, so the Back button returns to the stories
+  // these replace the address, so the Back button returns to the page before the comic
   const go = () => { history.replaceState(null, '', address(s, c)); show(); };
   const comic = n => { c = n; go(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; go(); };
   $('first').onclick = () => comic(0);
@@ -276,7 +333,7 @@
     const ends = () => d === document ? [true, true] : [page.scrollTop <= 1, page.scrollTop + $('comic').clientHeight >= page.scrollHeight - 1];
     d.addEventListener('touchstart', e => {
       const t = e.touches[0];
-      from = e.touches.length > 1 || zoomed() || $('about').open || $('page').classList.contains('home') ? null : { x: t.screenX, y: t.screenY, ends: ends() };
+      from = e.touches.length > 1 || zoomed() || $('about').open || $('page').matches('.home, .story') ? null : { x: t.screenX, y: t.screenY, ends: ends() };
     }, { passive: true });
     d.addEventListener('touchmove', e => {
       if (!from) return;
