@@ -131,12 +131,23 @@
     $('left').disabled = s === 0;
     $('right').disabled = s === SERIES.length - 1;
   }
-  // no scroll bar beside a tall comic: it still scrolls, and the cut-off panels show there's more below
+  // no scroll bar beside a comic taller than its space: it still scrolls, and part of the next panel always shows below
   $('comic').onload = () => {
     const { contentDocument: d, contentWindow: w } = $('comic'), style = d.createElement('style');
     style.textContent = 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
     d.head.append(style);
-    w.dispatchEvent(new Event('resize'));   // the comic takes the width the bar had
+    let part = 1, busy = false;   // how much of the space the comic is told it has
+    Object.defineProperty(w, 'innerHeight', { configurable: true, get: () => $('comic').clientHeight * part });
+    const place = p => { part = p; w.dispatchEvent(new Event('resize')); };
+    const fit = () => {
+      if (busy) return;
+      busy = true;
+      place(1);
+      if (d.documentElement.scrollHeight > $('comic').clientHeight + 1) place(0.88);
+      busy = false;
+    };
+    w.addEventListener('resize', fit);
+    fit();
   };
   const comic = n => { c = n; show(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; show(); };
   $('first').onclick = () => comic(0);
