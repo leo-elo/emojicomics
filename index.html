@@ -57,6 +57,16 @@
   footer small { font-size: 0.875rem; }
   a { color: var(--yellow); }
 
+  /* panel by panel, on small screens: one panel as large as the screen allows, with the tools in the corner */
+  #view { display: none; }
+  @media (max-width: 700px), (max-height: 500px) { #view { display: grid; } }
+  #view svg { width: 20px; height: 20px; stroke-width: 2; }
+  .panels #view .one, #page:not(.panels) #view .all { display: none; }
+  .panels header, .panels #up, .panels main > button, .panels small { visibility: hidden; }
+  .panels #frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 2; }
+  .panels footer { position: relative; z-index: 3; pointer-events: none; }
+  .panels #tools { pointer-events: auto; }
+
   /* tall screens: the comic takes the whole width, with the side arrows under it */
   @media (max-aspect-ratio: 1/1) {
     main { grid-template: "u u u" auto "c c c" minmax(0, 1fr) "l d r" auto / 1fr auto 1fr; }
@@ -100,6 +110,7 @@
   <footer>
     <div id="tools">
       <button id="help" title="About" aria-label="About">?</button>
+      <button id="view"><svg class="one" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="1"/></svg><svg class="all" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3H12V21H2ZM15 3H22V10.5H15ZM15 13.5H22V21H15Z"/></svg></button>
       <button id="full" title="Fullscreen" aria-label="Fullscreen">⛶</button>
     </div>
     <small>© 2027 <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a></small>
@@ -123,10 +134,26 @@
   const $ = id => document.getElementById(id);
   let s = SERIES.length - 1, c = SERIES[s].comics.length - 1;   // opens on the latest comic
 
+  // panel by panel, on small screens: which panel is showing (-1: the whole comic)
+  const small = matchMedia('(max-width: 700px), (max-height: 500px)');
+  let panel = -1, panels = [], draw = () => {};
+  function setPanel(n) {
+    panel = n;
+    $('page').classList.toggle('panels', n >= 0);
+    $('view').title = n >= 0 ? 'Whole comic' : 'Panel by panel';
+    $('view').setAttribute('aria-label', $('view').title);
+    draw();
+  }
+  const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
+  $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
+  small.addEventListener('change', () => { if (!small.matches) setPanel(-1); });
+
   function show() {
+    setPanel(-1);
     const { title, comics } = SERIES[s];
     $('series').textContent = title;
     $('comic').title = `${title}, comic ${c + 1} of ${comics.length}`;
+    draw = () => {}; panels = [];
     $('comic').style.visibility = 'hidden';   // until it's in place
     // replace: moving between comics doesn't fill the browser's Back button
     $('comic').contentWindow.location.replace(new URL(`comics/${comics[c]}.html`, location.href));
@@ -146,10 +173,23 @@
     Object.defineProperty(d.documentElement, 'clientWidth', { configurable: true, get: () => f.clientWidth * wide });
     Object.defineProperty(w, 'innerHeight', { configurable: true, get: () => f.clientHeight * tall });
     const place = (x, y) => { wide = x; tall = y; w.dispatchEvent(new Event('resize')); };   // the comic arranges itself
+    panels = [...d.querySelectorAll('svg [data-b]')];
+    if (!panels.length) panels = [...d.querySelectorAll('svg [data-p]')];
+    // one panel, in the larger of two places: above the tools, or beside them
+    const onePanel = () => {
+      const g = panels[panel], r = g.querySelector('rect'), m = g.transform.baseVal.consolidate();
+      let [x, y, pw, ph] = g.dataset.b ? g.dataset.b.split(' ').map(Number) : ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k));
+      if (m) { const { a, e, f: v } = m.matrix; x = x * a + e; y = y * a + v; pw *= a; ph *= a; }
+      const W = f.clientWidth, H = f.clientHeight, o = f.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), up = t.top - o.top - 6, side = t.right - o.left + 6;
+      const k1 = Math.min(W / pw, up / ph), k2 = Math.min((W - 2 * side) / pw, H / ph), k = Math.max(k1, k2);
+      svg.setAttribute('viewBox', `${x} ${y} ${pw} ${ph}`);
+      svg.style.cssText = `width:${pw * k}px;height:${ph * k}px;margin:${((k1 >= k2 ? up : H) - ph * k) / 2}px auto 0`;
+    };
     const whole = z => { place(z, z); return !(parseFloat(svg.style.height) > f.clientHeight * z + 1); };
     const fit = () => {
       if (busy) return;
       busy = true;
+      if (panel >= 0) { place(1, 1); onePanel(); busy = false; return; }
       let z = 1;
       while (z <= MOST && !whole(z)) z += 0.02;
       if (z > MOST) place(1, 0.88);
@@ -160,7 +200,9 @@
       busy = false;
     };
     w.addEventListener('resize', fit);
+    draw = fit;
     fit();
+    d.addEventListener('click', () => { if (small.matches) nextPanel(); });
     f.style.visibility = '';
     swipes(d);
   };
@@ -172,7 +214,7 @@
   $('right').onclick = () => series(s + 1);
 
   // Swipes move the comics as if they were laid out like the arrows: up brings the next comic, down the one before,
-  // left the next series, right the one before. A comic that scrolls does so first, and a zoomed page moves as usual.
+  // left the next series, right the one before. Panel by panel, any swipe or tap brings the next panel. A comic that scrolls does so first, and a zoomed page moves as usual.
   function swipes(d) {
     let from = null;
     const zoomed = () => window.visualViewport && visualViewport.scale > 1.05, page = d.scrollingElement;
@@ -192,7 +234,10 @@
       if (!from) return;
       const t = e.changedTouches[0], x = t.screenX - from.x, y = t.screenY - from.y, { ends } = from;
       from = null;
-      if (Math.max(Math.abs(x), Math.abs(y)) < 40) return;   // a tap
+      const far = Math.max(Math.abs(x), Math.abs(y));
+      if (far < 10 && d !== document && small.matches) { e.preventDefault(); nextPanel(); }   // a tap on the comic
+      if (far < 40) return;
+      if (panel >= 0) { nextPanel(); return; }
       if (Math.abs(x) > Math.abs(y)) { if (x < 0 ? s < SERIES.length - 1 : s > 0) series(s + (x < 0 ? 1 : -1)); }
       else if (y < 0 ? ends[1] && c < SERIES[s].comics.length - 1 : ends[0] && c > 0) comic(c + (y < 0 ? 1 : -1));
     });
