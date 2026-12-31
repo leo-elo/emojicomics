@@ -131,6 +131,13 @@
     $('left').disabled = s === 0;
     $('right').disabled = s === SERIES.length - 1;
   }
+  // no scroll bar beside a tall comic: it still scrolls, and the cut-off panels show there's more below
+  $('comic').onload = () => {
+    const { contentDocument: d, contentWindow: w } = $('comic'), style = d.createElement('style');
+    style.textContent = 'html { scrollbar-width: none; } ::-webkit-scrollbar { display: none; }';
+    d.head.append(style);
+    w.dispatchEvent(new Event('resize'));   // the comic takes the width the bar had
+  };
   const comic = n => { c = n; show(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; show(); };
   $('first').onclick = () => comic(0);
   $('previous').onclick = () => comic(c - 1);
