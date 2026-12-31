@@ -60,7 +60,7 @@
   /* panel by panel, on small screens: one panel as large as the screen allows, with the tools in the corner */
   #view { display: none; }
   @media (max-width: 700px), (max-height: 500px) { #view { display: grid; } }
-  #view svg { width: 20px; height: 20px; stroke-width: 2; }
+  #view svg, #make svg { width: 20px; height: 20px; stroke-width: 2; }
   .panels #view .one, #page:not(.panels) #view .all { display: none; }
   .panels header, .panels #up, .panels main > button, .panels small { visibility: hidden; }
   .panels #frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 2; }
@@ -112,6 +112,7 @@
       <button id="help" title="About" aria-label="About">?</button>
       <button id="view"><svg class="one" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="1"/></svg><svg class="all" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3H12V21H2ZM15 3H22V10.5H15ZM15 13.5H22V21H15Z"/></svg></button>
       <button id="full" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+      <button id="make" title="Make comics with Emojicomics" aria-label="Make comics with Emojicomics"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L4.5 15.5L16.5 3.5L20.5 7.5L8.5 19.5ZM13.5 6.5L17.5 10.5"/></svg></button>
     </div>
     <small>© 2027 <a href="https://leonardoflores.net" target="_blank" rel="noopener">Leonardo Flores</a></small>
   </footer>
@@ -147,6 +148,7 @@
   const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
   const previousPanel = () => setPanel(panel - 1);   // before the first one, the whole comic
   const tapped = x => panel >= 0 && x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // the left half goes back
+  $('make').onclick = () => window.open('https://leo-elo.github.io/tools/emojicomics/', '_blank', 'noopener');
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
   small.addEventListener('change', () => { if (!small.matches) setPanel(-1); });
 
