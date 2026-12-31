@@ -179,7 +179,8 @@
     const onePanel = () => {
       const g = panels[panel], r = g.querySelector('rect'), m = g.transform.baseVal.consolidate();
       let [x, y, pw, ph] = g.dataset.b ? g.dataset.b.split(' ').map(Number) : ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k));
-      if (m) { const { a, e, f: v } = m.matrix; x = x * a + e; y = y * a + v; pw *= a; ph *= a; }
+      const edge = +g.dataset.e || 0;   // the part of the border outside the panel, which isn't scaled
+      if (m) { const { a, e, f: v } = m.matrix; x = (x + edge) * a + e - edge; y = (y + edge) * a + v - edge; pw = (pw - 2 * edge) * a + 2 * edge; ph = (ph - 2 * edge) * a + 2 * edge; }
       const W = f.clientWidth, H = f.clientHeight, o = f.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), up = t.top - o.top - 6, side = t.right - o.left + 6;
       const k1 = Math.min(W / pw, up / ph), k2 = Math.min((W - 2 * side) / pw, H / ph), k = Math.max(k1, k2);
       svg.setAttribute('viewBox', `${x} ${y} ${pw} ${ph}`);
