@@ -1,6 +1,6 @@
 // The publishing job, run by .github/workflows/publish.yml. Its log is public, so it never says what is being published.
 import * as L from './lib.mjs';
-const env = process.env, key = env.STUDIO_KEY, GH = env.GH_API || undefined, BSKY = env.BSKY_API || 'https://bsky.social', IG = env.IG_API || 'https://graph.instagram.com', LIVE = env.LIVE || L.SITE;
+const env = process.env, key = env.STUDIO_KEY, GH = env.GH_API || undefined, BSKY = env.BSKY_API || 'https://bsky.social', IG = env.IG_API || 'https://graph.facebook.com/v27.0', LIVE = env.LIVE || L.SITE;
 const PACE = +(env.PACE || 5000), sleep = ms => new Promise(r => setTimeout(r, ms));
 if (!key) { console.log('Not set up yet.'); process.exit(0); }
 const site = new L.Repo(L.PUBLIC, key, GH), desk = new L.Repo(L.PRIVATE, key, GH);
@@ -27,9 +27,14 @@ async function bluesky(a, { text, alt, full, jpg, size }, sure) {
   return `https://bsky.app/profile/${me.handle || me.did}/post/${r.uri.split('/').pop()}`;
 }
 // ---- Instagram: it takes the picture from the website, as a JPEG ----
-const igMe = a => ask(`${IG}/me?fields=user_id,username&access_token=${encodeURIComponent(a.token)}`);
+// the key belongs to a business portfolio and opens the accounts it was given. It has to be just one, so that nothing goes to the wrong account
+async function igMe(a) {
+  const { data = [] } = await ask(`${IG}/me/assigned_instagram_accounts?fields=id,username&access_token=${encodeURIComponent(a.token)}`);
+  if (data.length !== 1) throw new Error(data.length ? 'That key opens more than one Instagram account. Make another one for the account of the comics only' : 'That key opens no Instagram account');
+  return data[0];
+}
 async function instagram(a, { text, alt, name }, sure) {
-  const me = await igMe(a), id = me.user_id || me.id, form = o => ({ method: 'POST', body: new URLSearchParams({ ...o, access_token: a.token }) });
+  const me = await igMe(a), id = me.id, form = o => ({ method: 'POST', body: new URLSearchParams({ ...o, access_token: a.token }) });
   const box = await ask(`${IG}/${id}/media`, form({ image_url: `${L.SITE}/images/${name}.jpg`, caption: text, alt_text: alt.slice(0, 1000) }));
   for (let i = 0; ; i++) {
     const { status_code: s, status } = await ask(`${IG}/${box.id}?fields=status_code,status&access_token=${encodeURIComponent(a.token)}`);
@@ -41,7 +46,7 @@ async function instagram(a, { text, alt, name }, sure) {
   const post = await ask(`${IG}/${id}/media_publish`, form({ creation_id: box.id }));
   return ask(`${IG}/${post.id}?fields=permalink&access_token=${encodeURIComponent(a.token)}`).then(r => r.permalink, () => `https://www.instagram.com/${me.username}/`);
 }
-// ---- Accounts: whether they work, and Instagram's key, which lasts 60 days, renewed every week ----
+// ---- Accounts: whether they work. Instagram's key is tried again every week, to notice if it stops working ----
 async function accounts() {
   const s = await state();
   for (const c of ['bluesky', 'instagram']) {
@@ -52,14 +57,7 @@ async function accounts() {
     try {
       const k = await account(s, c);
       if (c === 'bluesky') out = { who: '@' + (await bskyIn(k)).handle };
-      else {
-        out = { who: '@' + (await igMe(k)).username };
-        if (old > 7 * 864e5) {   // a key younger than a day can't be renewed: then it's tried again another day
-          const n = await ask(`${IG}/refresh_access_token?grant_type=ig_refresh_token&access_token=${encodeURIComponent(k.token)}`).catch(() => null);
-          if (n && n.access_token) Object.assign(out, { box: await L.sealAccount({ token: n.access_token }, key), renewed: new Date().toISOString() });
-          else out.renewed = new Date(Date.now() - 5.9 * 864e5).toISOString();
-        }
-      }
+      else out = { who: '@' + (await igMe(k)).username, renewed: new Date().toISOString() };
       out.bad = undefined;
     } catch (e) { out = { bad: e.message, renewed: new Date(Date.now() - 6.9 * 864e5).toISOString() }; }
     await save(n => { const now = n.accounts[c]; if (!now || now.box.data !== a.box.data) return; Object.assign(now, out); delete now.check; if (out.bad) note(n, `${L.CHANNELS[c]}: ${out.bad}`, true); });

@@ -300,7 +300,7 @@ function accounts() {
       if (!/^[a-z0-9]{4}(-[a-z0-9]{4}){3}$/.test(password)) throw new Error('That is not an app password. It looks like xxxx-xxxx-xxxx-xxxx, and is made in Bluesky: Settings, Privacy and security, App passwords.');
       return { handle, password };
     }),
-    card('instagram', [el('p', {}, 'The account has to be a professional one (Creator or Business). Make a key in the ', el('a', { href: 'https://developers.facebook.com/apps/', target: '_blank', rel: 'noopener', textContent: 'Meta app dashboard' }), ': Instagram, API setup with Instagram login, Generate token. It is renewed by itself every week.')], [['Access token', 'token', 'password', '']], o => o)];
+    card('instagram', [el('p', {}, 'The account has to be a professional one (Creator or Business). Make a key in the ', el('a', { href: 'https://developers.facebook.com/apps/', target: '_blank', rel: 'noopener', textContent: 'Meta app dashboard' }), ': Use cases, Instagram, API setup with Unified login, Generate token.')], [['Access token', 'token', 'password', '']], o => o)];
 }
 
 // ---- Settings ----
