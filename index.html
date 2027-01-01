@@ -91,19 +91,26 @@
   #tools a { display: grid; place-items: center; background: #000; border: 2px solid #fff; border-radius: 8px; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
   #tools a svg { width: 20px; height: 20px; fill: currentColor; }
   @media (hover: hover) { #tools button:hover, #tools a:hover { background: #fff; color: #000; } }
-  @media (max-width: 640px) { footer { flex-wrap: wrap; justify-content: center; gap: 4px 10px; } #tools { gap: 4px; } .panels footer { justify-content: flex-start; } .panels footer small { display: none; } }   /* the copyright goes under the buttons */
+  @media (max-width: 640px) { footer { flex-wrap: wrap; justify-content: center; gap: 4px 10px; } #tools { gap: 4px; max-width: 100%; } #tools > * { min-width: 0; } .panels footer { justify-content: flex-start; } .panels footer small { display: none; } }   /* the copyright goes under the buttons */
   footer small { font-size: 0.875rem; text-align: right; }
   a { color: var(--yellow); }
 
-  /* panel by panel, on small screens: one panel as large as the screen allows, with the tools in the corner */
+  /* panel by panel, on small screens and touchscreens: one panel as large as the screen allows, with the tools in the corner */
   #view { display: none; }
-  @media (max-width: 700px), (max-height: 500px) { #view { display: grid; } }
+  @media (max-width: 700px), (max-height: 500px), (pointer: coarse) { #view { display: grid; } }
   #view svg, #make svg, #home svg { width: 20px; height: 20px; stroke-width: 2; }
   .panels #view .one, #page:not(.panels) #view .all { display: none; }
   .panels header, .panels #up, .panels main > button, .panels #part, .panels small { visibility: hidden; }
   .panels #frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 2; }
   .panels footer { position: relative; z-index: 3; pointer-events: none; }
   .panels #tools { pointer-events: auto; }
+  /* on touchscreens, what a tap does, above the buttons */
+  #tip { display: none; flex: 0 0 100%; margin: 0; text-align: center; font-size: 0.875rem; line-height: 1.3; }
+  @media (pointer: coarse) {
+    footer { flex-wrap: wrap; row-gap: 4px; }
+    #page:not(.home, .story) #tip { display: block; }
+  }
+  @media (pointer: coarse) and (min-aspect-ratio: 1/1) { .panels #tip { position: absolute; left: 0; bottom: 100%; width: var(--tools); margin-bottom: 4px; } }   /* the panel goes beside the buttons */
 
   /* tall screens: the comic takes the whole width, with the side arrows under it */
   @media (max-aspect-ratio: 1/1) {
@@ -151,6 +158,7 @@
     <button id="down" title="Next comic" aria-label="Next comic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4V20M5 13L12 20L19 13"/></svg></button>
   </main>
   <footer>
+    <p id="tip"></p>
     <div id="tools">
       <button id="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12L12 3L21.5 12M5 10V21H10V14.5H14V21H19V10"/></svg></button>
       <button id="help" title="About" aria-label="About">?</button>
@@ -280,14 +288,16 @@
   }
   window.addEventListener('hashchange', route);
 
-  // panel by panel, on small screens: which panel is showing (-1: the whole comic)
-  const small = matchMedia('(max-width: 700px), (max-height: 500px)');
+  // panel by panel, on small screens and touchscreens: which panel is showing (-1: the whole comic)
+  const small = matchMedia('(max-width: 700px), (max-height: 500px), (pointer: coarse)');
   let panel = -1, panels = [], draw = () => {};
   function setPanel(n) {
     panel = n;
     $('page').classList.toggle('panels', n >= 0);
     $('view').title = n >= 0 ? 'Whole comic' : 'Panel by panel';
     $('view').setAttribute('aria-label', $('view').title);
+    $('tip').textContent = n >= 0 ? '(tap/swipe to read next panel)' : '(click on panel to zoom)';
+    $('tip').style.setProperty('--tools', $('tools').offsetWidth + 'px');
     draw();
   }
   const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
@@ -333,7 +343,7 @@
       let [x, y, pw, ph] = g.dataset.b ? g.dataset.b.split(' ').map(Number) : ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k));
       const edge = +g.dataset.e || 0;   // the part of the border outside the panel, which isn't scaled
       if (m) { const { a, e, f: v } = m.matrix; x = (x + edge) * a + e - edge; y = (y + edge) * a + v - edge; pw = (pw - 2 * edge) * a + 2 * edge; ph = (ph - 2 * edge) * a + 2 * edge; }
-      const W = f.clientWidth, H = f.clientHeight, o = f.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), up = t.top - o.top - 6, side = t.right - o.left + 6;
+      const W = f.clientWidth, H = f.clientHeight, o = f.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), tip = $('tip').getBoundingClientRect(), up = (tip.height ? Math.min(t.top, tip.top) : t.top) - o.top - 6, side = t.right - o.left + 6;
       const k1 = Math.min(W / pw, up / ph), k2 = Math.min((W - 2 * side) / pw, H / ph), k = Math.max(k1, k2);
       svg.setAttribute('viewBox', `${x} ${y} ${pw} ${ph}`);
       svg.style.cssText = `width:${pw * k}px;height:${ph * k}px;margin:${((k1 >= k2 ? up : H) - ph * k) / 2}px auto 0`;
