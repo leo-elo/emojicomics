@@ -73,7 +73,7 @@ async function enter() { if (!site) { site = new L.Repo(L.PUBLIC, key, API); des
 $('out').onclick = () => location.reload();   // the key is only in memory
 
 // ---- Pictures of a comic: for the website and its links (1200 × 630), for Bluesky, and for Instagram ----
-const readDoc = html => { const m = /<!-- Emojicomics settings[^\n]*\n([\s\S]*?)\n-->/.exec(html); if (!m || !/<svg/.test(html)) throw new Error('This file was not saved with Emojicomics'); return JSON.parse(m[1]); };
+const readDoc = html => { const m = /<!-- (?:Emojicomics|Emoji Comics Builder) settings[^\n]*\n([\s\S]*?)\n-->/.exec(html); if (!m || !/<svg/.test(html)) throw new Error('This file was not saved with Emoji Comics Builder'); return JSON.parse(m[1]); };
 async function paint(html) {
   const d = readDoc(html), svg = html.slice(html.indexOf('<svg'), html.indexOf('</svg>') + 6).replace(/<style>[\s\S]*?<\/style>/g, '').replace(/animation:[^";]*/g, '').replace('<svg ', `<svg width="${d.w * 2}" height="${d.h * 2}" `);
   const img = new Image(), url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
@@ -131,7 +131,7 @@ function schedule() {
   const when = L.forecast(state), soon = state.items.filter(i => i.when !== 'draft').sort((a, b) => (when.get(a.id) || 9e15) - (when.get(b.id) || 9e15)), drafts = state.items.filter(i => i.when === 'draft');
   const pick = el('input', { type: 'file', accept: '.html,.htm,text/html', multiple: true, hidden: true, onchange: () => add([...pick.files]) });
   const drop = el('div', { className: 'drop', ondragover: e => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: e => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); } },
-    btn('Add comics', () => pick.click(), 'main'), pick, el('p', { className: 'soft', textContent: 'Choose comics saved with Emojicomics, or drop them here.' }));
+    btn('Add comics', () => pick.click(), 'main'), pick, el('p', { className: 'soft', textContent: 'Choose comics saved with Emoji Comics Builder, or drop them here.' }));
   const row = i => {
     const q = i.when === 'queue' && state.queues.find(q => q.id === i.queue), mates = q ? state.items.filter(o => o.when === 'queue' && o.queue === q.id) : [], at = mates.indexOf(i), t = when.get(i.id), failed = Object.entries(i.fail || {}).filter(([c]) => i.to[c]), going = t && t <= Date.now() || Object.keys(i.done || {}).length;
     const move = n => change(s => { const a = s.items, x = a.findIndex(o => o.id === i.id), y = a.findIndex(o => o.id === mates[at + n].id); if (x >= 0 && y >= 0) swap(a, x, y); });

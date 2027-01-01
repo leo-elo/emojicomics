@@ -1,4 +1,4 @@
-// made from Emojicomics by film.sh: change it there, not here
+// made from Emoji Comics Builder by film.sh: change it there, not here
 // keeps a balloon's tail on its emoji in the panel's preview, where a comic's own scripts are left out
 function tailOf(q, x, y, turn = x < 0 ? 1 : -1) {
   const r1 = v => Math.round(v * 10) / 10, { s, rx, ry } = q, L = Math.hypot(x, y) || 1, ux = x / L, uy = y / L;

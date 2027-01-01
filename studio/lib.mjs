@@ -85,10 +85,10 @@ export const slug = story => '#' + story.toLowerCase().replace(/\s+/g, '-');
 export const link = (story, part) => `${SITE}/${slug(story)}/${part}`;
 const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const unesc = t => t.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
-// a comic saved with Emojicomics, or one already published, with the title and tags of its page
+// a comic saved with Emoji Comics Builder, or one already published, with the title and tags of its page
 export function dress(html, { name, title, desc, alt, day, story, part }) {
   const at = html.indexOf('<title>'), to = html.indexOf('<style>');
-  if (at < 0 || to < at) throw new Error('This file was not saved with Emojicomics');
+  if (at < 0 || to < at) throw new Error('This file was not saved with Emoji Comics Builder');
   const year = Math.max(2027, +day.slice(0, 4)), url = `${SITE}/comics/${name}.html`, img = `${SITE}/images/${name}.png`, t = esc(title), d = esc(desc), a = esc(alt);
   const tags = `<title>${t} | Emoji Comics</title>
 <meta name="description" content="${d}">

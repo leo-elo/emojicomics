@@ -1,4 +1,4 @@
-// made from Emojicomics by film.sh: change it there, not here
+// made from Emoji Comics Builder by film.sh: change it there, not here
 function fitToScreen(o, window = self) {
   const document = window.document, svg = document.querySelector('svg'), parts = [...svg.querySelectorAll('[data-b]')], over = [...svg.querySelectorAll('[data-o]')], bg = svg.querySelector('rect'), edge = o.b && svg.querySelector('[data-edge]'), credit = svg.querySelector('[data-cr]');
   // the panels are lined up by their own edges, and their borders stay as thick as drawn, whatever the size of each panel
