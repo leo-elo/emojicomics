@@ -44,7 +44,7 @@
   .home main, .home #series, .home #view, .home #home, .story main, .story #view, .panels #home, .panels #tools a { display: none !important; }
   #page:not(.home) #stories { display: none; }
   #stories div { flex: none; align-self: center; width: var(--wide); display: flex; align-items: center; gap: 14px; margin: 9px 0; }   /* as wide as the newest comic */
-  #stories div:first-child, #latest + div { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
+  #storiesTitle { flex: none; margin: auto 0 0; color: #fff; text-align: center; font-weight: bold; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
   #stories h2 { flex: 1 1 0; min-width: 0; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
   #stories h2 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories h2 a:hover, #series a:hover { text-decoration: underline; } }
@@ -235,6 +235,9 @@
     row.append(h2, links);
     $('stories').prepend(row);
   });
+  const heading = document.createElement('strong');
+  heading.id = 'storiesTitle'; heading.textContent = 'Stories:';
+  $('stories').prepend(heading);
   // above them, the newest comic of all: its date, social media image and title
   const newest = SERIES.flatMap(({ comics }, i) => comics.map(([name, day, number], j) => ({ name, day, number, i, j }))).reduce((a, b) => a && a.day > b.day ? a : b, null);
   if (newest) {
