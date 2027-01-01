@@ -139,7 +139,7 @@ async function add(files) {
   await run('Adding…', async () => {
     for (const f of files) {
       const html = await f.text(), p = await paint(html), w = wordsOf(html), id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), had = L.undress(html);
-      const item = { id, name: nextName(), story: allStories().slice(-1)[0]?.story || '', title: '', desc: had.desc || w.desc, alt: w.alt, size: p.size, to: { site: true, bluesky: !!state.accounts.bluesky, instagram: !!state.accounts.instagram }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
+      const item = { id, name: nextName(), story: allStories().slice(-1)[0]?.story || '', title: '', desc: had.desc || w.desc, alt: w.alt, size: p.size, to: { site: true, ...Object.fromEntries(L.SOCIAL.map(c => [c, !!state.accounts[c]])) }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
       await plan(s => { s.items.push(item); return media(id, html, p); });
       pictures.set(id, Promise.resolve(URL.createObjectURL(new Blob([p.card], { type: 'image/png' })))); last = item;
     }
@@ -171,13 +171,13 @@ function edit(item) {
   const title = el('input', { value: i.title, oninput: e => { i.title = e.target.value; posts(); } }), desc = el('textarea', { value: i.desc, oninput: e => { i.desc = e.target.value; posts(); } }), alt = el('textarea', { value: i.alt, oninput: e => { i.alt = e.target.value; } });
   const name = el('input', { value: i.name, disabled: onSite || !!(i.done && i.done.site), oninput: e => { i.name = e.target.value.trim(); } });
   const pick = el('select', { disabled: onSite || !!(i.done && i.done.site), onchange: () => { i.story = pick.value; posts(); } }, ...allStories().map(s => new Option(s.title, s.story))); pick.value = i.story;
-  const box = el('div'), LIMIT = { bluesky: 300, instagram: 2200 };
+  const box = el('div'), LIMIT = { bluesky: 300, instagram: 2200, facebook: 60000 };
   function posts() {
     title.placeholder = info().title;
-    for (const c of ['bluesky', 'instagram']) { const a = areas[c]; if (i.say[c] === undefined) a.value = L.words(state, i, c, info()); const n = L.letters(a.value); counts[c].textContent = `${n} of ${LIMIT[c]}`; counts[c].classList.toggle('bad-text', n > LIMIT[c]); a.closest('label').hidden = !i.to[c]; resets[c].hidden = !i.to[c] || i.say[c] === undefined; }
+    for (const c of L.SOCIAL) { const a = areas[c]; if (i.say[c] === undefined) a.value = L.words(state, i, c, info()); const n = L.letters(a.value); counts[c].textContent = `${n} of ${LIMIT[c]}`; counts[c].classList.toggle('bad-text', n > LIMIT[c]); a.closest('label').hidden = !i.to[c]; resets[c].hidden = !i.to[c] || i.say[c] === undefined; }
   }
   const areas = {}, counts = {}, resets = {};
-  for (const c of ['bluesky', 'instagram']) {
+  for (const c of L.SOCIAL) {
     areas[c] = el('textarea', { rows: 6, oninput: e => { i.say[c] = e.target.value; posts(); } }); counts[c] = el('span', { className: 'count' });
     resets[c] = btn('Use the usual words', () => { delete i.say[c]; posts(); }, 'small');
     box.append(field(`${L.CHANNELS[c]} post`, areas[c], counts[c]), resets[c]);
@@ -191,13 +191,13 @@ function edit(item) {
     wrong.textContent = '';
     const used = [...series.flatMap(s => s.comics.map(c => c[0])), ...state.items.filter(o => o.id !== i.id && o.to.site).map(o => o.name)];
     const no = i.to.site && !/^[a-z0-9][a-z0-9-]*$/i.test(i.name) ? 'The file name can have letters, numbers and hyphens.' : i.to.site && !(i.done && i.done.site) && used.includes(i.name) ? `There is already a comic called ${i.name}.` : !i.story ? 'Choose a story.' : !Object.values(i.to).some(Boolean) ? 'Choose where to publish it.' : i.when === 'date' && !at.value ? 'Choose a date.' : i.when === 'queue' && !i.queue ? 'Make a queue first.'
-      : !i.to.site && !onSite ? 'This comic is not on the website yet, so it has to go there too.' : ['bluesky', 'instagram'].map(c => i.to[c] && L.letters(areas[c].value) > LIMIT[c] ? `The ${L.CHANNELS[c]} post is too long.` : '').find(Boolean);
+      : !i.to.site && !onSite ? 'This comic is not on the website yet, so it has to go there too.' : L.SOCIAL.map(c => i.to[c] && L.letters(areas[c].value) > LIMIT[c] ? `The ${L.CHANNELS[c]} post is too long.` : '').find(Boolean);
     if (no) { wrong.textContent = no; return; }
     if (i.when === 'date') i.at = at.value;
     if (await change(s => { const k = s.items.findIndex(o => o.id === i.id); if (k < 0) throw new Error('It was published or deleted meanwhile'); const was = s.items[k]; s.items[k] = { ...i, done: was.done, fail: was.fail }; return newPictures ? media(i.id, html, newPictures) : {}; })) { if (newPictures) { pictures.delete(i.id); draw(); } d.close(); } else wrong.textContent = $('say').textContent;
   };
   const remove = async () => { if (ask(`Delete ${i.title || i.name} from the control panel?${onSite ? ' It stays on the website.' : ''}`) && await change(s => { s.items = s.items.filter(o => o.id !== i.id); return Object.fromEntries(Object.keys(media(i.id, '', {})).map(f => [f, null])); }, 'Deleted')) d.close(); };
-  const where = el('div', {}, ...Object.entries(L.CHANNELS).map(([c, n]) => check(n, i.to[c], v => { i.to[c] = v; posts(); }, { disabled: !!(i.done && i.done[c]) || c === 'site' && onSite })), ...['bluesky', 'instagram'].filter(c => !state.accounts[c]).map(c => el('p', { className: 'soft', textContent: `${L.CHANNELS[c]} is not connected yet (see Accounts).` })));
+  const where = el('div', {}, ...Object.entries(L.CHANNELS).map(([c, n]) => check(n, i.to[c], v => { i.to[c] = v; posts(); }, { disabled: !!(i.done && i.done[c]) || c === 'site' && onSite })), ...L.SOCIAL.filter(c => !state.accounts[c]).map(c => el('p', { className: 'soft', textContent: `${L.CHANNELS[c]} is not connected yet (see Accounts).` })));
   const d = modal(`Edit ${i.name}`, view, el('div', { className: 'bar' }, onSite ? null : btn('Replace the file', () => file.click(), 'small'), file), field('When', how), atBox, qBox, el('span', { className: 'label', textContent: 'Where' }), where, el('div', { className: 'two' }, field('Title', title), field('Story', pick)), field('File name on the website', name), field('Description', desc), field('For people who cannot see the picture', alt), box, wrong, el('div', { className: 'bar' }, btn('Save', save, 'main'), btn('Cancel', () => d.close()), btn('Delete', remove, 'bad')));
   posts();
 }
@@ -259,15 +259,15 @@ async function editPublished(n) {
     const ok = await republish('A comic was edited', a => { const from = a.find(o => o.comics.some(c => c[0] === n)); if (!from) throw new Error('It is no longer on the website'); const k = from.comics.findIndex(c => c[0] === n); from.comics[k][1] = date.value; if (pick.value !== from.story) { const [c] = from.comics.splice(k, 1); a.find(o => o.story === pick.value).comics.push(c); if (!from.comics.length) a.splice(a.indexOf(from), 1); } }, { [n]: { words: { title: title.value.trim(), desc: desc.value.trim(), alt: alt.value.trim() }, html: fresh, pictures: pics } });
     if (ok) d.close(); else wrong.textContent = $('say').textContent;
   };
-  const down = async () => { if (!ask(`Take ${n} off the website? The comics after it change their part number. Posts on Bluesky and Instagram stay.`)) return; if (await republish('A comic was taken down', a => { const o = a.find(o => o.comics.some(c => c[0] === n)); if (!o) return; o.comics = o.comics.filter(c => c[0] !== n); if (!o.comics.length) a.splice(a.indexOf(o), 1); })) d.close(); };
+  const down = async () => { if (!ask(`Take ${n} off the website? The comics after it change their part number. Posts on Bluesky, Instagram and Facebook stay.`)) return; if (await republish('A comic was taken down', a => { const o = a.find(o => o.comics.some(c => c[0] === n)); if (!o) return; o.comics = o.comics.filter(c => c[0] !== n); if (!o.comics.length) a.splice(a.indexOf(o), 1); })) d.close(); };
   const d = modal(`Edit ${n}`, view, el('div', { className: 'bar' }, btn('Replace the file', () => file.click(), 'small'), file), el('div', { className: 'two' }, field('Title', title), field('Story', pick), field('Date of publication', date)), field('Description', desc), field('For people who cannot see the picture', alt), wrong, el('div', { className: 'bar' }, btn('Save', save, 'main'), btn('Cancel', () => d.close()), btn('Take down', down, 'bad')));
 }
-// a post on Bluesky or Instagram about a comic that's already on the website
+// a post on Bluesky, Instagram or Facebook about a comic that's already on the website
 async function share(n, s) {
   let item;
   if (await run('Preparing…', async () => {
     const html = await (await site.now()).text(`comics/${n}.html`), p = await paint(html), w = L.undress(html), id = 'c' + Date.now().toString(36);
-    item = { id, name: n, story: s.story, title: w.title, desc: w.desc, alt: w.alt, size: p.size, to: { site: false, bluesky: !!state.accounts.bluesky, instagram: !!state.accounts.instagram }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
+    item = { id, name: n, story: s.story, title: w.title, desc: w.desc, alt: w.alt, size: p.size, to: { site: false, ...Object.fromEntries(L.SOCIAL.map(c => [c, !!state.accounts[c]])) }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
     await plan(o => { o.items.push(item); return media(id, html, p); }); tab = 'Schedule'; draw();
   }, 'Added as a draft')) edit(item);
 }
@@ -307,14 +307,15 @@ function accounts() {
       if (!/^[a-z0-9]{4}(-[a-z0-9]{4}){3}$/.test(password)) throw new Error('That is not an app password. It looks like xxxx-xxxx-xxxx-xxxx, and is made in Bluesky: Settings, Privacy and security, App passwords.');
       return { handle, password };
     }),
-    card('instagram', [el('p', {}, 'The account has to be a professional one (Creator or Business). Make a key in the ', el('a', { href: 'https://developers.facebook.com/apps/', target: '_blank', rel: 'noopener', textContent: 'Meta app dashboard' }), ': Use cases, Instagram, API setup with Unified login, Generate token.')], [['Access token', 'token', 'password', '']], o => o)];
+    card('instagram', [el('p', {}, 'The account has to be a professional one (Creator or Business). Make a key in the ', el('a', { href: 'https://developers.facebook.com/apps/', target: '_blank', rel: 'noopener', textContent: 'Meta app dashboard' }), ': Use cases, Instagram, API setup with Unified login, Generate token.')], [['Access token', 'token', 'password', '']], o => o),
+    card('facebook', [el('p', {}, 'For the page of the comics. Make a key for it in ', el('a', { href: 'https://business.facebook.com/latest/settings/system_users', target: '_blank', rel: 'noopener', textContent: 'Meta Business Suite' }), ': System users, Generate token.')], [['Access token', 'token', 'password', '']], o => o)];
 }
 
 // ---- Settings ----
 function settings() {
-  const zone = el('select', {}, ...[...new Set([state.zone, 'America/New_York', 'America/Puerto_Rico', ...(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [])])].map(z => new Option(z.replace(/_/g, ' '), z))), b = el('textarea', { rows: 5, value: state.say.bluesky }), g = el('textarea', { rows: 5, value: state.say.instagram }); zone.value = state.zone;
+  const zone = el('select', {}, ...[...new Set([state.zone, 'America/New_York', 'America/Puerto_Rico', ...(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [])])].map(z => new Option(z.replace(/_/g, ' '), z))), b = el('textarea', { rows: 5, value: state.say.bluesky }), g = el('textarea', { rows: 5, value: state.say.instagram }), f = el('textarea', { rows: 5, value: state.say.facebook ?? L.SAY.facebook }); zone.value = state.zone;
   const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
-  return [el('h2', { textContent: 'Publishing' }), check('Pause all publishing', state.paused, v => change(s => { s.paused = v; })), field('Time zone', zone), el('h2', { textContent: 'Usual words of a post' }), el('p', { className: 'soft', textContent: '{title}, {desc}, {story}, {part} and {link} are filled in for each comic.' }), field('Bluesky', b), field('Instagram', g), btn('Save', () => change(s => { s.zone = zone.value; s.say = { bluesky: b.value, instagram: g.value }; }), 'main'),
+  return [el('h2', { textContent: 'Publishing' }), check('Pause all publishing', state.paused, v => change(s => { s.paused = v; })), field('Time zone', zone), el('h2', { textContent: 'Usual words of a post' }), el('p', { className: 'soft', textContent: '{title}, {desc}, {story}, {part} and {link} are filled in for each comic.' }), field('Bluesky', b), field('Instagram', g), field('Facebook', f), btn('Save', () => change(s => { s.zone = zone.value; s.say = { bluesky: b.value, instagram: g.value, facebook: f.value }; }), 'main'),
     el('h2', { textContent: 'Password' }), el('div', { className: 'two' }, field('New password (10 characters or more, with a capital letter and a number)', p1), field('The password again', p2)), btn('Change the password', () => { const no = weak(p1.value, p2.value); if (no) return say(no, true); run('Saving…', async () => { const box = await L.seal(key, p1.value); await site.edit('Control panel: password', async () => ({ 'studio/lock.json': JSON.stringify(box) + '\n' })); p1.value = p2.value = ''; }, 'Changed. It works in a minute or two.'); }),
     el('h2', { textContent: 'What has happened' }), el('ul', { className: 'log' }, ...(state.log.length ? state.log.slice(0, 60).map(l => el('li', { className: l.bad ? 'bad-text' : '', textContent: `${showDate(new Date(l.at))}: ${l.text}` })) : [el('li', { textContent: 'Nothing yet.' })]))];
 }

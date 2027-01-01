@@ -46,17 +46,31 @@ async function instagram(a, { text, alt, name }, sure) {
   const post = await ask(`${IG}/${id}/media_publish`, form({ creation_id: box.id }));
   return ask(`${IG}/${post.id}?fields=permalink&access_token=${encodeURIComponent(a.token)}`).then(r => r.permalink, () => `https://www.instagram.com/${me.username}/`);
 }
-// ---- Accounts: whether they work. Instagram's key is tried again every week, to notice if it stops working ----
+// ---- Facebook: the page of the comics. It takes the picture from the website too ----
+async function fbPage(a) {
+  const { data = [] } = await ask(`${IG}/me/accounts?fields=id,name,access_token&access_token=${encodeURIComponent(a.token)}`);
+  if (data.length !== 1) throw new Error(data.length ? 'That key opens more than one Facebook page. Make another one for the page of the comics only' : 'That key opens no Facebook page');
+  return data[0];
+}
+async function facebook(a, { text, alt, name }, sure) {
+  const me = await fbPage(a), send = (path, o) => ask(`${IG}/${me.id}/${path}`, { method: 'POST', body: new URLSearchParams({ ...o, access_token: me.access_token }) });
+  const pic = await send('photos', { url: `${L.SITE}/images/${name}.jpg`, alt_text_custom: alt.slice(0, 1000), published: 'false' });   // the picture first, and then the post with it
+  await sure();
+  const { id: post } = await send('feed', { message: text, attached_media: JSON.stringify([{ media_fbid: pic.id }]) });
+  return ask(`${IG}/${post}?fields=permalink_url&access_token=${encodeURIComponent(me.access_token)}`).then(r => r.permalink_url || `https://www.facebook.com/${post}`, () => `https://www.facebook.com/${post}`);
+}
+// ---- Accounts: whether they work. Instagram's and Facebook's keys are tried again every week, to notice if they stop working ----
 async function accounts() {
   const s = await state();
-  for (const c of ['bluesky', 'instagram']) {
+  for (const c of L.SOCIAL) {
     const a = s.accounts[c]; if (!a || !a.box) continue;
     const old = a.renewed ? Date.now() - Date.parse(a.renewed) : Infinity;
-    if (!a.check && !(c === 'instagram' && old > 7 * 864e5)) continue;
+    if (!a.check && !(c !== 'bluesky' && old > 7 * 864e5)) continue;
     let out;
     try {
       const k = await account(s, c);
       if (c === 'bluesky') out = { who: '@' + (await bskyIn(k)).handle };
+      else if (c === 'facebook') out = { who: (await fbPage(k)).name, renewed: new Date().toISOString() };
       else out = { who: '@' + (await igMe(k)).username, renewed: new Date().toISOString() };
       out.bad = undefined;
     } catch (e) { out = { bad: e.message, renewed: new Date(Date.now() - 6.9 * 864e5).toISOString() }; }
@@ -82,16 +96,16 @@ async function send(id) {
   else {   // already on the site
     const series = L.readSeries(await (await site.now()).text('index.html')), t = series.find(t => t.story === item.story), n = t ? t.comics.findIndex(c => c[0] === item.name) : -1;
     info = { part: n + 1, title: item.title || (t ? `${t.title} #${n + 1}` : '') };
-    if (n < 0) { for (const c of ['bluesky', 'instagram']) if (wants(c)) await no(c, new Error('The comic is not on the website'), true); await finish(id); return; }
-    if (wants('instagram')) await site.edit('A picture for sharing', async now => ({ [`images/${item.name}.jpg`]: files.jpg }));
+    if (n < 0) { for (const c of L.SOCIAL) if (wants(c)) await no(c, new Error('The comic is not on the website'), true); await finish(id); return; }
+    if (wants('instagram') || wants('facebook')) await site.edit('A picture for sharing', async now => ({ [`images/${item.name}.jpg`]: files.jpg }));
   }
-  if (wants('instagram') || item.to.site && wants('bluesky')) for (let i = 0; i < 60; i++) {   // until the comic is on the website
+  if (wants('instagram') || wants('facebook') || item.to.site && wants('bluesky')) for (let i = 0; i < 60; i++) {   // until the comic is on the website
     const r = await fetch(`${LIVE}/images/${item.name}.jpg?${Date.now()}`, { cache: 'no-store' }).catch(() => null);
     if (r && r.ok && Buffer.from(await r.arrayBuffer()).equals(Buffer.from(files.jpg))) break;
     await sleep(PACE);
   }
   const what = { ...info, desc: item.desc, story: item.story, link: L.link(item.story, info.part) };
-  for (const [c, post] of [['bluesky', bluesky], ['instagram', instagram]]) {
+  for (const [c, post] of [['bluesky', bluesky], ['instagram', instagram], ['facebook', facebook]]) {
     if (!wants(c)) continue;
     let sent = false;
     // right before posting, it's marked as sent: if the answer never comes, it isn't posted twice

@@ -1,16 +1,17 @@
 // Emoji Comics © 2027 Leonardo Flores. Shared by the control panel (index.html) and the publishing job (publish.mjs).
 export const SITE = 'https://emojicomics.net', OWNER = 'leo-elo', PUBLIC = 'emojicomics', PRIVATE = 'emojicomics-queue';
-export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Instagram' };
+export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Instagram', facebook: 'Facebook' }, SOCIAL = ['bluesky', 'instagram', 'facebook'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- What is planned: queue.json, in the private repository ----
-// items: { id, name (its file on the site), story, title, desc, alt, to: { site, bluesky, instagram }, say: { bluesky, instagram },
+// items: { id, name (its file on the site), story, title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
 //          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } } }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
+export const SAY = { bluesky: '{title}\n\n{desc}\n\n{link}', instagram: '{title}\n\n{desc}\n\nRead it at emojicomics.net', facebook: '{title}\n\n{desc}\n\n{link}' };
 export const fresh = () => ({
   v: 1, zone: 'America/New_York', paused: false, stories: [], items: [], posted: [], log: [], accounts: {},
   queues: [{ id: 'main', name: 'Main queue', days: [1, 3, 5], times: ['09:00'], paused: false, last: new Date().toISOString() }],
-  say: { bluesky: '{title}\n\n{desc}\n\n{link}', instagram: '{title}\n\n{desc}\n\nRead it at emojicomics.net' }
+  say: { ...SAY }
 });
 
 // ---- Dates, in the time zone of the panel ----
@@ -125,7 +126,7 @@ export async function publishFiles(snap, item, story, files, day) {
   } };
 }
 // the words of a post, from the item's own or the usual ones
-export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || state.say[channel]).replace(/\{(title|desc|link|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
+export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
 export const letters = t => [...new Intl.Segmenter().segment(t)].length;
 
 // ---- Bytes and secrets ----
