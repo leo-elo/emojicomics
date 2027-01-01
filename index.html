@@ -40,23 +40,23 @@
   h1 a { color: inherit; text-decoration: none; }
 
   /* the first page: every story in a caption, with links to its first and latest comics */
-  #stories { min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
+  #stories { --wide: min(100%, 44rem, max(20rem, 90vh)); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
   .home main, .home #series, .home #view, .home #home, .story main, .story #view, .panels #home, .panels #tools a { display: none !important; }
   #page:not(.home) #stories { display: none; }
-  #stories div { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 9px 0; }
+  #stories div { flex: none; align-self: center; width: var(--wide); display: flex; align-items: center; gap: 14px; margin: 9px 0; }   /* as wide as the newest comic */
   #stories div:first-child, #latest + div { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
-  #stories h2 { flex: 0 1 32rem; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories h2 { flex: 1 1 0; min-width: 0; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
   #stories h2 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories h2 a:hover, #series a:hover { text-decoration: underline; } }
   #stories span { font: 1.9em/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
   #stories p { display: flex; gap: 10px; margin: 0; }
   #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
-  @media (max-width: 700px) { #stories p { flex-direction: column; } #stories h2 { flex-grow: 1; } }
-  #latest { flex: none; align-self: center; width: min(22rem, 76vw, 62vh); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
+  @media (max-width: 700px), (max-height: 500px) { #stories p { flex-direction: column; } }
+  #latest { flex: none; align-self: center; width: var(--wide); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
   #latest img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 3px solid var(--color); border-radius: 10px; background: #000; }
   #latest strong, #latest time { display: block; } #latest time { font-size: 0.875rem; }
-  .next { display: block; margin: 0 -10vw; font-size: 0.875rem; }
+  .next { display: block; margin: 0 -10vw; font-size: 0.875rem; } #latest .next { margin: 0; }
   @media (hover: hover) { #latest:hover img { border-color: #fff; } #latest:hover strong { text-decoration: underline; } }
   #series a { color: inherit; text-decoration: none; }
 
