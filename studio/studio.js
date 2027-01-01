@@ -94,7 +94,8 @@ function wordsOf(html) {
   const count = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][panels] || panels, said = all.filter(w => w[1]);
   return { desc: (said.find(w => w[0] === 'caption') || said[0] || ['', ''])[1], alt: `A ${count}-panel comic with emoji characters: ${said.map(w => w[1]).join(' ')}` };
 }
-const preview = html => el('iframe', { title: 'Preview', sandbox: '', srcdoc: html.replace(/<script>[\s\S]*?<\/script>/g, '') });
+// without the comic's own scripts; the page's policy lets only this site's files run in it, and the sandbox keeps it apart from the panel
+const preview = html => el('iframe', { title: 'Preview', sandbox: 'allow-scripts', srcdoc: html.replace(/<script>[\s\S]*?<\/script>/g, '') + (html.includes(' data-tail="') ? '<script src="tail.js"></script>' : '') });
 async function pictureOf(id) { if (!pictures.has(id)) pictures.set(id, desk.now().then(s => s.bytes(`cards/${id}.png`)).then(b => URL.createObjectURL(new Blob([b], { type: 'image/png' })))); return pictures.get(id); }
 const thumb = id => { const i = el('img', { className: 'thumb', alt: '' }); pictureOf(id).then(u => { i.src = u; }, () => { pictures.delete(id); }); return i; };
 
