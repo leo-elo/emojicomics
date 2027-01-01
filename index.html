@@ -42,7 +42,7 @@
   .home main, .home #series, .home #view, .home #home, .story main, .story #view, .panels #home, .panels #tools a { display: none !important; }
   #page:not(.home) #stories { display: none; }
   #stories div { display: flex; align-items: center; justify-content: center; gap: 14px; margin: 9px 0; }
-  #stories div:first-child { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
+  #stories div:first-child, #latest + div { margin-top: auto; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
   #stories h2 { flex: 0 1 32rem; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
   #stories h2 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories h2 a:hover, #series a:hover { text-decoration: underline; } }
@@ -51,6 +51,10 @@
   #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
   @media (max-width: 700px) { #stories p { flex-direction: column; } #stories h2 { flex-grow: 1; } }
+  #latest { flex: none; align-self: center; width: min(22rem, 76vw, 62vh); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
+  #latest img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 3px solid var(--color); border-radius: 10px; background: #000; }
+  #latest strong, #latest time { display: block; } #latest time { font-size: 0.875rem; }
+  @media (hover: hover) { #latest:hover img { border-color: #fff; } #latest:hover strong { text-decoration: underline; } }
   #series a { color: inherit; text-decoration: none; }
 
   /* a story's page: a small picture of every comic, with its date, joined by a line */
@@ -198,6 +202,15 @@
     row.append(h2, links);
     $('stories').prepend(row);
   });
+  // above them, the newest comic of all: its social media image, title and date
+  const newest = SERIES.flatMap(({ comics }, i) => comics.map(([name, day], j) => ({ name, day, i, j }))).reduce((a, b) => a && a.day > b.day ? a : b, null);
+  if (newest) {
+    const { name, day, i, j } = newest, a = document.createElement('a'), img = new Image(1200, 630), title = document.createElement('strong'), time = document.createElement('time');
+    img.src = `images/${name}.png`; img.alt = '';
+    title.textContent = `${SERIES[i].title} #${j + 1}`; time.dateTime = day; time.textContent = date(day);
+    a.id = 'latest'; a.href = address(i, j); a.style.setProperty('--color', color(i)); a.append(img, title, time);
+    $('stories').prepend(a);
+  }
   // a story's page: its comics in order, each with its social media image
   function showStory(i) {
     const list = document.createElement('ol'), line = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
