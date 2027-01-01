@@ -40,7 +40,7 @@ async function start() {
   } else setup(p);
 }
 const tokenPage = `https://github.com/settings/personal-access-tokens/new?name=Emoji+Comics+control+panel&description=Publishes+emojicomics.net&contents=write&actions=write`;
-const weak = (a, b) => a.length < 14 ? 'Use at least 14 characters. Four or five random words work well.' : new Set(a).size < 6 ? 'That password is too easy to guess.' : a !== b ? 'The two passwords are not the same.' : '';
+const weak = (a, b) => a.length < 10 || !/\p{Lu}/u.test(a) || !/\d/.test(a) ? 'Use at least 10 characters, with at least one capital letter and one number.' : new Set(a).size < 6 ? 'That password is too easy to guess.' : a !== b ? 'The two passwords are not the same.' : '';
 function setup(p) {
   const k = el('input', { type: 'password', autocomplete: 'off', required: true }), a = el('input', { type: 'password', autocomplete: 'new-password', required: true }), b = el('input', { type: 'password', autocomplete: 'new-password', required: true }), go = el('button', { className: 'main', textContent: 'Set up' });
   p.textContent = '';
@@ -50,7 +50,7 @@ function setup(p) {
     try { await connect(); const box = await L.seal(key, a.value); await site.edit('Control panel: password', async () => ({ 'studio/lock.json': JSON.stringify(box) + '\n' })); await enter(); k.value = a.value = b.value = ''; }
     catch (e) { p.textContent = e.message; }
     go.disabled = false;
-  } }, el('input', { type: 'text', autocomplete: 'username', value: 'emojicomics', hidden: true, readOnly: true }), field('GitHub key', k), field('New password (14 characters or more)', a), field('The password again', b), go, p));
+  } }, el('input', { type: 'text', autocomplete: 'username', value: 'emojicomics', hidden: true, readOnly: true }), field('GitHub key', k), field('New password (10 characters or more, with a capital letter and a number)', a), field('The password again', b), go, p));
 }
 async function connect() {
   site = new L.Repo(L.PUBLIC, key, API); desk = new L.Repo(L.PRIVATE, key, API);
@@ -304,7 +304,7 @@ function settings() {
   const zone = el('select', {}, ...[...new Set([state.zone, 'America/New_York', 'America/Puerto_Rico', ...(Intl.supportedValuesOf ? Intl.supportedValuesOf('timeZone') : [])])].map(z => new Option(z.replace(/_/g, ' '), z))), b = el('textarea', { rows: 5, value: state.say.bluesky }), g = el('textarea', { rows: 5, value: state.say.instagram }); zone.value = state.zone;
   const p1 = el('input', { type: 'password', autocomplete: 'new-password' }), p2 = el('input', { type: 'password', autocomplete: 'new-password' });
   return [el('h2', { textContent: 'Publishing' }), check('Pause all publishing', state.paused, v => change(s => { s.paused = v; })), field('Time zone', zone), el('h2', { textContent: 'Usual words of a post' }), el('p', { className: 'soft', textContent: '{title}, {desc}, {story}, {part} and {link} are filled in for each comic.' }), field('Bluesky', b), field('Instagram', g), btn('Save', () => change(s => { s.zone = zone.value; s.say = { bluesky: b.value, instagram: g.value }; }), 'main'),
-    el('h2', { textContent: 'Password' }), el('div', { className: 'two' }, field('New password', p1), field('The password again', p2)), btn('Change the password', () => { const no = weak(p1.value, p2.value); if (no) return say(no, true); run('Saving…', async () => { const box = await L.seal(key, p1.value); await site.edit('Control panel: password', async () => ({ 'studio/lock.json': JSON.stringify(box) + '\n' })); p1.value = p2.value = ''; }, 'Changed. It works in a minute or two.'); }),
+    el('h2', { textContent: 'Password' }), el('div', { className: 'two' }, field('New password (10 characters or more, with a capital letter and a number)', p1), field('The password again', p2)), btn('Change the password', () => { const no = weak(p1.value, p2.value); if (no) return say(no, true); run('Saving…', async () => { const box = await L.seal(key, p1.value); await site.edit('Control panel: password', async () => ({ 'studio/lock.json': JSON.stringify(box) + '\n' })); p1.value = p2.value = ''; }, 'Changed. It works in a minute or two.'); }),
     el('h2', { textContent: 'What has happened' }), el('ul', { className: 'log' }, ...(state.log.length ? state.log.slice(0, 60).map(l => el('li', { className: l.bad ? 'bad-text' : '', textContent: `${showDate(new Date(l.at))}: ${l.text}` })) : [el('li', { textContent: 'Nothing yet.' })]))];
 }
 start();
