@@ -240,7 +240,7 @@
   if (newest) {
     const { name, day, number, i, j } = newest, a = document.createElement('a'), img = new Image(1200, 630), title = document.createElement('strong'), time = document.createElement('time');
     img.src = `images/${name}.png`; img.alt = '';
-    title.textContent = `${SERIES[i].title} #${number || j + 1}`; time.dateTime = day; time.textContent = date(day);
+    title.textContent = `${SERIES[i].title} #${number || j + 1}`; time.dateTime = day; time.textContent = `Latest: ${date(day)}`;
     a.id = 'latest'; a.href = address(i, j); a.style.setProperty('--color', color(i)); a.append(img, title, time);
     $('stories').prepend(a);
   }
