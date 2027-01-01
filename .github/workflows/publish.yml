@@ -1,4 +1,5 @@
 # Publishes what is due, from the control panel at emojicomics.net/studio/
+# The timer (timer.yml) starts it on time; its own schedule is only a safety net, since GitHub skips most turns
 name: Publish
 on:
   schedule:
@@ -6,6 +7,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: write
 concurrency:
   group: publish
   cancel-in-progress: false
@@ -15,6 +17,15 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
+      - id: began
+        run: echo "at=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_OUTPUT"
       - run: node studio/publish.mjs
         env:
           STUDIO_KEY: ${{ secrets.STUDIO_KEY }}
+      # the timer waits for the next comic
+      - if: always()
+        run: gh workflow run timer.yml --ref main -f ran="$BEGAN"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          BEGAN: ${{ steps.began.outputs.at }}

@@ -18,8 +18,15 @@ async function run(text, work, done) {
   try { await work(); say(done || ''); return true; } catch (e) { console.error(e); say(e.message, true); return false; } finally { busy = 0; document.body.style.cursor = ''; }
 }
 const write = s => JSON.stringify(s, null, 1) + '\n';
+// a queue that was empty, or paused with everything, starts from its next time, not from one that passed
+function slotsFrom(was, now) {
+  const full = (s, q) => s.items.some(i => i.when === 'queue' && i.queue === q.id);
+  for (const q of now.queues) if (full(now, q) && !full(was, q) || was.paused && !now.paused) q.last = new Date(Math.max(Date.now(), Date.parse(q.last) || 0)).toISOString();
+}
+// tells the timer that the plan changed. If it can't, the job still looks by itself a few times a day
+const tick = () => site.call('/actions/workflows/timer.yml/dispatches', { method: 'POST', body: { ref: 'main' } }).catch(e => console.error(e));
 // changes the plan. fn gets the newest one, which may have changed elsewhere, and can return files to save with it
-async function plan(fn) { let now; await desk.edit('Control panel', async snap => { now = await snap.json('queue.json'); const files = await fn(now) || {}; return { ...files, 'queue.json': write(now) }; }); state = now; }
+async function plan(fn) { let now; await desk.edit('Control panel', async snap => { now = await snap.json('queue.json'); const was = structuredClone(now), files = await fn(now) || {}; slotsFrom(was, now); return { ...files, 'queue.json': write(now) }; }); state = now; tick(); }
 const change = (fn, done = 'Saved') => run('Saving…', async () => { await plan(fn); draw(); }, done);
 
 // ---- Entering ----

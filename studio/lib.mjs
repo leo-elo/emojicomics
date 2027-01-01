@@ -56,6 +56,19 @@ export function due(state, now = new Date()) {
   return out;
 }
 
+// whether some place still waits for it, and it can still be tried
+export const open = i => Object.keys(CHANNELS).some(c => i.to[c] && !(i.done && i.done[c]) && !(i.fail && i.fail[c] && i.fail[c].n > 2));
+// what the timer (timer.mjs) does next: 'go' publishes now, a number is the milliseconds until then, null is nothing planned.
+// After the job ran (ran: when it started), what it left is tried again in 15 minutes
+export function next(state, now = new Date(), ran = null) {
+  if (state.paused) return null;
+  const soon = [...forecast(state, now)].filter(([id, t]) => t > now && open(state.items.find(i => i.id === id))).map(e => e[1] - now);
+  const late = due(structuredClone(state), now).filter(open).map(i => instant(i.at, state.zone));
+  if (late.some(t => !ran || t > ran)) return 'go';
+  if (late.length) soon.push(9e5);
+  return soon.length ? Math.min(...soon) : null;
+}
+
 // ---- The website ----
 const MARK = /\/\*series\*\/([\s\S]*?)\/\*end\*\//;
 export const readSeries = index => { const m = MARK.exec(index); if (!m) throw new Error('The list of comics was not found in the website'); return JSON.parse(m[1]); };

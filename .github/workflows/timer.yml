@@ -1,0 +1,49 @@
+# Starts the publishing job when something is due. GitHub's own schedule skips most of its turns, so this waits instead:
+# each wait is an environment with a wait timer (timer-5, timer-15, timer-60, timer-240, timer-720), which uses no computer meanwhile
+name: Timer
+on:
+  workflow_dispatch:
+    inputs:
+      ran:
+        description: When the publishing job that just ended began
+        required: false
+      test:
+        description: A date and time to try the timer with (ISO)
+        required: false
+permissions:
+  contents: read
+  actions: write
+concurrency:
+  group: timer
+  cancel-in-progress: true
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    outputs:
+      wait: ${{ steps.look.outputs.wait }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: look
+        run: node studio/timer.mjs
+        env:
+          STUDIO_KEY: ${{ secrets.STUDIO_KEY }}
+          RAN: ${{ inputs.ran }}
+          TEST_AT: ${{ inputs.test }}
+      - if: steps.look.outputs.go
+        run: gh workflow run publish.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+  wait:
+    needs: look
+    if: needs.look.outputs.wait
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: ${{ needs.look.outputs.wait }}
+    steps:
+      - run: gh workflow run timer.yml --ref main -f test="$TEST_AT"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TEST_AT: ${{ inputs.test }}

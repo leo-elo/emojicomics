@@ -112,7 +112,7 @@ const finish = id => desk.edit('Publishing job', async snap => {
 
 await accounts();
 let ids = [];
-await save(s => { const open = i => Object.keys(L.CHANNELS).some(c => i.to[c] && !(i.done && i.done[c]) && !(i.fail && i.fail[c] && i.fail[c].n > 2)); ids = L.due(s).filter(open).map(i => i.id); });
+await save(s => { ids = L.due(s).filter(L.open).map(i => i.id); });
 for (const id of ids) { try { await send(id); } catch (e) { const m = e.message; await save(s => note(s, 'The job stopped: ' + m, true)); process.exitCode = 1; } }
 await save(s => { delete s.asked; });
 console.log(`Done: ${ids.length}`);
