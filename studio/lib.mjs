@@ -8,7 +8,8 @@ export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 //          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } },
 //          film: { secs, size } when it's posted as a video (its files: see videoFiles) }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
-export const SAY = { bluesky: '{title}\n\n{desc}\n\n{link}', instagram: '{title}\n\n{desc}\n\nRead it at emojicomics.net', facebook: '{title}\n\n{desc}\n\n{link}' };
+const POST = 'Today in Emoji Comics: {storytitle}, part {part}\n{link}\n#emojicomics #emoji #comics #elit #DH #creativecoding';
+export const SAY = { bluesky: POST, instagram: POST, facebook: POST };
 export const fresh = () => ({
   v: 1, zone: 'America/New_York', paused: false, stories: [], items: [], posted: [], log: [], accounts: {},
   queues: [{ id: 'main', name: 'Main queue', days: [1, 3, 5], times: ['09:00'], paused: false, last: new Date().toISOString() }],
@@ -153,10 +154,10 @@ export async function publishFiles(snap, item, story, files, day) {
     [`images/${item.name}.png`]: files.card, [`images/${item.name}.jpg`]: files.jpg
   };
   out['feed.xml'] = await feed(snap, series, out);
-  return { part, title, files: out };
+  return { part, title, storytitle: s.title, files: out };
 }
 // the words of a post, from the item's own or the usual ones
-export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
+export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|storytitle|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
 export const letters = t => [...new Intl.Segmenter().segment(t)].length;
 
 // ---- Bytes and secrets ----

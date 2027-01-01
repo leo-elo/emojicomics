@@ -132,7 +132,7 @@ async function send(id) {
   } else if (item.to.site && !(item.done && item.done.site)) { await finish(id); return; }
   else {   // already on the site
     const series = L.readSeries(await (await site.now()).text('index.html')), t = series.find(t => t.story === item.story), n = t ? t.comics.findIndex(c => c[0] === item.name) : -1;
-    info = { part: n + 1, title: item.title || (t ? `${t.title} #${n + 1}` : '') };
+    info = { part: n + 1, title: item.title || (t ? `${t.title} #${n + 1}` : ''), storytitle: t ? t.title : '' };
     if (n < 0) { for (const c of L.SOCIAL) if (wants(c)) await no(c, new Error('The comic is not on the website'), true); await finish(id); return; }
     if (meta) await site.edit('A picture for sharing', async now => ({ [`images/${item.name}.jpg`]: files.jpg, ...host }));
   }
