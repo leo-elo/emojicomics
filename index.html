@@ -302,7 +302,8 @@
   }
   const nextPanel = () => setPanel(panel + 1 < panels.length ? panel + 1 : -1);   // after the last one, the whole comic
   const previousPanel = () => setPanel(panel - 1);   // before the first one, the whole comic
-  const tapped = x => panel >= 0 && x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // the left half goes back
+  let panelAt = () => 0;   // the panel at a point of the comic
+  const tapped = (x, y) => panel < 0 ? panels.length && setPanel(panelAt(x, y)) : x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // on the whole comic, the panel tapped; on a panel, the left half goes back
   $('home').onclick = () => { location.hash = ''; };
   $('make').onclick = () => window.open('https://leo-elo.github.io/tools/emoji-comics-builder/', '_blank', 'noopener');
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
@@ -337,12 +338,20 @@
     const place = (x, y) => { wide = x; tall = y; w.dispatchEvent(new Event('resize')); };   // the comic arranges itself
     panels = [...d.querySelectorAll('svg [data-b]')];
     if (!panels.length) panels = [...d.querySelectorAll('svg [data-p]')];
-    // one panel, in the larger of two places: above the tools, or beside them
-    const onePanel = () => {
-      const g = panels[panel], r = g.querySelector('rect'), m = g.transform.baseVal.consolidate();
+    const box = g => {   // where a panel is, in the drawing
+      const r = g.querySelector('rect'), m = g.transform.baseVal.consolidate();
       let [x, y, pw, ph] = g.dataset.b ? g.dataset.b.split(' ').map(Number) : ['x', 'y', 'width', 'height'].map(k => +r.getAttribute(k));
       const edge = +g.dataset.e || 0;   // the part of the border outside the panel, which isn't scaled
       if (m) { const { a, e, f: v } = m.matrix; x = (x + edge) * a + e - edge; y = (y + edge) * a + v - edge; pw = (pw - 2 * edge) * a + 2 * edge; ph = (ph - 2 * edge) * a + 2 * edge; }
+      return [x, y, pw, ph];
+    };
+    panelAt = (x, y) => {   // or the nearest one, between panels
+      const p = new w.DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse()), far = panels.map(g => { const [x, y, pw, ph] = box(g); return Math.hypot(Math.max(x - p.x, 0, p.x - x - pw), Math.max(y - p.y, 0, p.y - y - ph)); });
+      return far.indexOf(Math.min(...far));
+    };
+    // one panel, in the larger of two places: above the tools, or beside them
+    const onePanel = () => {
+      const [x, y, pw, ph] = box(panels[panel]);
       const W = f.clientWidth, H = f.clientHeight, o = f.getBoundingClientRect(), t = $('tools').getBoundingClientRect(), tip = $('tip').getBoundingClientRect(), up = (tip.height ? Math.min(t.top, tip.top) : t.top) - o.top - 6, side = t.right - o.left + 6;
       const k1 = Math.min(W / pw, up / ph), k2 = Math.min((W - 2 * side) / pw, H / ph), k = Math.max(k1, k2);
       svg.setAttribute('viewBox', `${x} ${y} ${pw} ${ph}`);
@@ -367,7 +376,7 @@
     w.addEventListener('resize', fit);
     draw = fit;
     fit();
-    d.addEventListener('click', e => { if (small.matches) tapped(e.clientX); });
+    d.addEventListener('click', e => { if (small.matches) tapped(e.clientX, e.clientY); });
     f.style.visibility = '';
     swipes(d);
   };
@@ -403,7 +412,7 @@
       const t = e.changedTouches[0], x = t.screenX - from.x, y = t.screenY - from.y, { ends } = from;
       from = null;
       const far = Math.max(Math.abs(x), Math.abs(y));
-      if (far < 10 && d !== document && small.matches) { e.preventDefault(); tapped(t.clientX); }   // a tap on the comic
+      if (far < 10 && d !== document && small.matches) { e.preventDefault(); tapped(t.clientX, t.clientY); }   // a tap on the comic
       if (far < 40) return;
       if (panel >= 0) { if (x > Math.abs(y)) previousPanel(); else nextPanel(); return; }
       if (Math.abs(x) > Math.abs(y)) { if (x < 0 ? s < SERIES.length - 1 : s > 0) series(s + (x < 0 ? 1 : -1)); }
