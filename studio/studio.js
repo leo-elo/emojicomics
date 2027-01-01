@@ -232,7 +232,7 @@ async function onSite(message, fn, more = {}) {
       if (m && m.pictures) Object.assign(files, { [`images/${n}.png`]: m.pictures.card, [`images/${n}.jpg`]: m.pictures.jpg });
     }
     for (const n of had.keys()) if (!after.some(s => s.comics.some(c => c[0] === n))) { files[`comics/${n}.html`] = null; files[`images/${n}.png`] = null; try { await snap.bytes(`images/${n}.jpg`); files[`images/${n}.jpg`] = null; } catch (e) { if (e.status !== 404) throw e; } }
-    return { 'index.html': L.writeSeries(index, after), ...files };
+    return { 'index.html': L.writeSeries(index, after), ...files, 'feed.xml': await L.feed(snap, after, files) };
   });
   series = after;
 }

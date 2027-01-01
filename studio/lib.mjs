@@ -111,6 +111,28 @@ export function undress(html) {   // the title, description and picture descript
   const head = html.slice(0, html.indexOf('<style>')), get = re => { const m = re.exec(head); return m ? unesc(m[1]) : ''; };
   return { title: get(/property="og:title" content="([^"]*)"/), desc: get(/name="description" content="([^"]*)"/), alt: get(/property="og:image:alt" content="([^"]*)"/) };
 }
+// the RSS feed: the newest 30 comics, with their pictures. files: the changes about to be made, which count before what is on the site
+export async function feed(snap, series, files = {}) {
+  const times = {}, minute = day => times[day] = (times[day] ?? -1) + 1;   // comics of the same day: a minute apart, in the order of the site
+  const all = series.flatMap(s => s.comics.map(([name, day], k) => ({ name, day, part: k + 1, story: s.story, at: new Date(Date.parse(day + 'T05:00Z') + minute(day) * 6e4) })));
+  const list = all.sort((a, b) => b.at - a.at).slice(0, 30), items = await Promise.all(list.map(async c => {
+    const path = `comics/${c.name}.html`, { title, desc, alt } = undress(files[path] ?? await snap.text(path)), url = esc(link(c.story, c.part));
+    const body = `<p><a href="${url}"><img src="${SITE}/images/${c.name}.png" alt="${esc(alt)}"></a></p>${desc ? `<p>${esc(desc)}</p>` : ''}`;
+    return `  <item>\n    <title>${esc(title)}</title>\n    <link>${url}</link>\n    <guid isPermaLink="false">${SITE}/comics/${c.name}.html</guid>\n    <pubDate>${c.at.toUTCString()}</pubDate>\n    <category>${esc(c.story)}</category>\n    <description>${esc(body)}</description>\n  </item>\n`;
+  }));
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Emoji Comics</title>
+  <link>${SITE}/</link>
+  <description>A creative project to explore comics &amp; emoji on the Web.</description>
+  <language>en</language>
+  <copyright>© ${list.length ? list[0].day.slice(0, 4) : 2027} Leonardo Flores</copyright>
+  <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
+${items.join('')}</channel>
+</rss>
+`;
+}
 // the files that change on the site when a comic is published. snap: the site as it is now (see Repo.edit)
 export async function publishFiles(snap, item, story, files, day) {
   const index = await snap.text('index.html'), series = readSeries(index);
@@ -119,11 +141,13 @@ export async function publishFiles(snap, item, story, files, day) {
   let n = s.comics.findIndex(c => c[0] === item.name);
   if (n < 0) { if (series.some(o => o.comics.some(c => c[0] === item.name))) throw new Error(`${item.name} is already in another story`); n = s.comics.push([item.name, day]) - 1; }
   const part = n + 1, title = item.title || `${s.title} #${part}`;
-  return { part, title, files: {
+  const out = {
     'index.html': writeSeries(index, series),
     [`comics/${item.name}.html`]: dress(files.html, { ...item, title, day: s.comics[n][1], part }),
     [`images/${item.name}.png`]: files.card, [`images/${item.name}.jpg`]: files.jpg
-  } };
+  };
+  out['feed.xml'] = await feed(snap, series, out);
+  return { part, title, files: out };
 }
 // the words of a post, from the item's own or the usual ones
 export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();

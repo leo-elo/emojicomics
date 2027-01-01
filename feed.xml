@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+<channel>
+  <title>Emoji Comics</title>
+  <link>https://emojicomics.net/</link>
+  <description>A creative project to explore comics &amp; emoji on the Web.</description>
+  <language>en</language>
+  <copyright>© 2027 Leonardo Flores</copyright>
+  <atom:link href="https://emojicomics.net/feed.xml" rel="self" type="application/rss+xml"/>
+  <item>
+    <title>Welcome to Emoji Comics #5</title>
+    <link>https://emojicomics.net/#welcome/5</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec5.html</guid>
+    <pubDate>Fri, 01 Jan 2027 05:04:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/5&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec5.png&quot; alt=&quot;A three-panel comic with emoji characters: When we explore what digital media can do, the limits are our imagination and what different platforms can do.&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;When we explore what digital media can do, the limits are our imagination and what different platforms can do.&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Welcome to Emoji Comics #4</title>
+    <link>https://emojicomics.net/#welcome/4</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec4.html</guid>
+    <pubDate>Fri, 01 Jan 2027 05:03:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/4&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec4.png&quot; alt=&quot;A three-panel comic with emoji characters: But can ink on paper do this?&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;But can ink on paper do this?&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Welcome to Emoji Comics #3</title>
+    <link>https://emojicomics.net/#welcome/3</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec3.html</guid>
+    <pubDate>Fri, 01 Jan 2027 05:02:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/3&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec3.png&quot; alt=&quot;A three-panel comic with emoji characters: I know enough to get myself in trouble and tell an AI system what to code for me.&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;I know enough to get myself in trouble and tell an AI system what to code for me.&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Welcome to Emoji Comics #2</title>
+    <link>https://emojicomics.net/#welcome/2</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec2.html</guid>
+    <pubDate>Fri, 01 Jan 2027 05:01:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/2&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec2.png&quot; alt=&quot;A three-panel comic with emoji characters: I created a tool which allows me to create comics using emoji and code.&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;I created a tool which allows me to create comics using emoji and code.&lt;/p&gt;</description>
+  </item>
+  <item>
+    <title>Welcome to Emoji Comics #1</title>
+    <link>https://emojicomics.net/#welcome/1</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec1.html</guid>
+    <pubDate>Fri, 01 Jan 2027 05:00:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/1&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec1.png&quot; alt=&quot;A three-panel comic with emoji characters: Welcome to Emoji Comics.&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;It's a new creative project to explore comics &amp;amp; emoji on the Web.&lt;/p&gt;</description>
+  </item>
+</channel>
+</rss>
