@@ -1,5 +1,6 @@
 // Emoji Comics control panel © 2027 Leonardo Flores. Everything it does goes through GitHub, with a key that only the password opens.
 import * as L from './lib.mjs';
+import { filmOf } from './film.mjs';
 const $ = id => document.getElementById(id);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
 const btn = (text, onclick, cls = '', o = {}) => el('button', { type: 'button', textContent: text, className: cls, onclick, ...o });
@@ -87,6 +88,14 @@ async function paint(html) {
   const out = { card: await make(1200, 630, 'image/png'), full: await make(...size, 'image/png'), jpg: await make(1440, Math.ceil(1440 / insta), 'image/jpeg'), size };
   URL.revokeObjectURL(url); return out;
 }
+// the videos of a comic that moves: vertical, for reels, with its cover, and as drawn. Gives what the plan says about them, and their files
+const moves = html => html.slice(html.indexOf('<svg'), html.indexOf('</svg>')).includes('animation:');
+async function videos(id, html, secs, tell = say) {
+  const f = L.videoFiles(id), go = (tall, from) => filmOf(html, { tall, secs, tick: q => tell(`Making the videos… ${Math.floor(50 * (from + q))}%`, false, true) });
+  const a = await go(true, 0), b = await go(false, 1);
+  return { film: { secs, size: b.size }, files: { [f.tall]: a.mp4, [f.cover]: a.cover, [f.wide]: b.mp4 } };
+}
+const noVideos = id => Object.fromEntries(Object.values(L.videoFiles(id)).map(f => [f, null]));
 // the words of a comic, for its description and for people who can't see the picture
 function wordsOf(html) {
   const d = readDoc(html), all = []; let panels = 0;
@@ -126,7 +135,7 @@ function schedule() {
   const row = i => {
     const q = i.when === 'queue' && state.queues.find(q => q.id === i.queue), mates = q ? state.items.filter(o => o.when === 'queue' && o.queue === q.id) : [], at = mates.indexOf(i), t = when.get(i.id), failed = Object.entries(i.fail || {}).filter(([c]) => i.to[c]), going = t && t <= Date.now() || Object.keys(i.done || {}).length;
     const move = n => change(s => { const a = s.items, x = a.findIndex(o => o.id === i.id), y = a.findIndex(o => o.id === mates[at + n].id); if (x >= 0 && y >= 0) swap(a, x, y); });
-    return el('div', { className: 'row' }, thumb(i.id), el('div', { className: 'mid' }, el('h3', { textContent: i.title || i.name }), el('div', { className: 'soft', textContent: `${i.story} · ${i.name}` }),
+    return el('div', { className: 'row' }, thumb(i.id), el('div', { className: 'mid' }, el('h3', { textContent: i.title || i.name }), el('div', { className: 'soft', textContent: `${i.story} · ${i.name}${i.film ? ` · video, ${i.film.secs} seconds` : ''}` }),
       i.when === 'draft' ? null : el('div', { className: 'when', textContent: state.paused ? 'Paused' : t ? (going ? (failed.some(([, f]) => f.n > 2) ? 'Needs your attention' : 'Publishing') : showDate(t)) : q && q.paused ? `${q.name} is paused` : 'No time in its queue' }), q ? el('div', { className: 'soft', textContent: `${q.name}, number ${at + 1}` }) : null,
       el('div', {}, ...chips(i)), ...failed.map(([c, f]) => el('div', { className: 'bad-text', textContent: `${L.CHANNELS[c]}: ${f.why}` }))),
       el('div', { className: 'acts' }, mates.length > 1 ? btn('↑', () => move(-1), 'small', { disabled: at === 0, title: 'Earlier in its queue' }) : null, mates.length > 1 ? btn('↓', () => move(1), 'small', { disabled: at === mates.length - 1, title: 'Later in its queue' }) : null,
@@ -136,16 +145,19 @@ function schedule() {
     ...(drafts.length ? [el('h2', { textContent: 'Drafts' }), ...drafts.map(row)] : [])].filter(Boolean);
 }
 async function add(files) {
-  let last;
+  let last, without = '';
   await run('Adding…', async () => {
     for (const f of files) {
       const html = await f.text(), p = await paint(html), w = wordsOf(html), id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), had = L.undress(html);
       const item = { id, name: nextName(), story: allStories().slice(-1)[0]?.story || '', title: '', desc: had.desc || w.desc, alt: w.alt, size: p.size, to: { site: true, ...Object.fromEntries(L.SOCIAL.map(c => [c, !!state.accounts[c]])) }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
-      await plan(s => { s.items.push(item); return media(id, html, p); });
+      let film = {};
+      if (moves(html)) try { const v = await videos(id, html, 12); item.film = v.film; film = v.files; say('Adding…', false, true); } catch (e) { console.error(e); without = ` without a video: ${e.message}`; }
+      await plan(s => { s.items.push(item); return { ...media(id, html, p), ...film }; });
       pictures.set(id, Promise.resolve(URL.createObjectURL(new Blob([p.card], { type: 'image/png' })))); last = item;
     }
     draw();
   }, files.length > 1 ? 'Added as drafts' : 'Added as a draft') && files.length === 1 && last && edit(last, true);
+  if (without) say('Added' + without, true);
 }
 const media = (id, html, p) => ({ [`comics/${id}.html`]: html, [`cards/${id}.png`]: p.card, [`pictures/${id}.png`]: p.full, [`pictures/${id}.jpg`]: p.jpg });
 const nowText = () => (t => `${t.day}T${t.time}`)(today());
@@ -168,7 +180,7 @@ function edit(item) {
   const info = () => { const s = story(), n = part(); return { title: i.title || (s ? `${s.title} #${n}` : ''), desc: i.desc, story: i.story, part: n, link: L.link(i.story, n) }; };
   let html = null, newPictures = null;
   const view = el('div'), show = () => view.replaceChildren(preview(html));
-  desk.now().then(s => s.text(`comics/${i.id}.html`)).then(t => { html ??= t; show(); }, e => view.replaceChildren(el('p', { className: 'bad-text', textContent: e.message })));
+  desk.now().then(s => s.text(`comics/${i.id}.html`)).then(t => { html ??= t; show(); filmed(); }, e => view.replaceChildren(el('p', { className: 'bad-text', textContent: e.message })));
   const title = el('input', { value: i.title, oninput: e => { i.title = e.target.value; posts(); } }), desc = el('textarea', { value: i.desc, oninput: e => { i.desc = e.target.value; posts(); } }), alt = el('textarea', { value: i.alt, oninput: e => { i.alt = e.target.value; } });
   const name = el('input', { value: i.name, disabled: onSite || !!(i.done && i.done.site), oninput: e => { i.name = e.target.value.trim(); } });
   const pick = el('select', { disabled: onSite || !!(i.done && i.done.site), onchange: () => { i.story = pick.value; posts(); } }, ...allStories().map(s => new Option(s.title, s.story))); pick.value = i.story;
@@ -186,20 +198,28 @@ function edit(item) {
   const at = el('input', { type: 'datetime-local', value: i.at || `${today().day}T09:00`, onchange: () => { i.at = at.value; } }), q = el('select', { onchange: () => { i.queue = q.value; } }, ...state.queues.map(q => new Option(q.name, q.id))); q.value = i.queue;
   const atBox = field(`Date and time (${state.zone.replace('_', ' ')})`, at), qBox = field('Queue', q), how = el('select', { onchange: () => { i.when = how.value; whens(); } }, new Option('Draft: not scheduled', 'draft'), new Option('On a date', 'date'), new Option('Next in a queue', 'queue')); how.value = i.when;
   const whens = () => { atBox.hidden = i.when !== 'date'; qBox.hidden = i.when !== 'queue'; }; whens();
-  const file = el('input', { type: 'file', accept: '.html,.htm,text/html', hidden: true, onchange: async () => { try { const t = await file.files[0].text(); newPictures = await paint(t); html = t; i.size = newPictures.size; show(); wrong.textContent = 'The new version is saved when you click Save.'; } catch (e) { wrong.textContent = e.message; } } });
+  const file = el('input', { type: 'file', accept: '.html,.htm,text/html', hidden: true, onchange: async () => { try { const t = await file.files[0].text(); newPictures = await paint(t); html = t; i.size = newPictures.size; show(); filmed(); wrong.textContent = 'The new version is saved when you click Save.'; } catch (e) { wrong.textContent = e.message; } } });
   const wrong = el('p', { className: 'bad-text', role: 'alert' });
+  const asFilm = el('input', { type: 'checkbox', checked: !!i.film, onchange: () => filmed() }), secs = el('input', { type: 'number', min: 3, max: 90, step: 'any', value: i.film ? i.film.secs : 12 }), secsBox = field('Seconds of video', secs), filmBox = el('div', { hidden: true }, el('label', { className: 'check' }, asFilm, 'Post it as a video, with its animations'), secsBox);
+  const filmed = () => { const m = !!html && moves(html); filmBox.hidden = !m; secsBox.hidden = !asFilm.checked; return m && asFilm.checked; };
   const save = async () => {
     wrong.textContent = '';
     const used = [...series.flatMap(s => s.comics.map(c => c[0])), ...state.items.filter(o => o.id !== i.id && o.to.site).map(o => o.name)];
     const no = i.to.site && !/^[a-z0-9][a-z0-9-]*$/i.test(i.name) ? 'The file name can have letters, numbers and hyphens.' : i.to.site && !(i.done && i.done.site) && used.includes(i.name) ? `There is already a comic called ${i.name}.` : !i.story ? 'Choose a story.' : !Object.values(i.to).some(Boolean) ? 'Choose where to publish it.' : i.when === 'date' && !at.value ? 'Choose a date.' : i.when === 'queue' && !i.queue ? 'Make a queue first.'
       : !i.to.site && !onSite ? 'This comic is not on the website yet, so it has to go there too.' : L.SOCIAL.map(c => i.to[c] && L.letters(areas[c].value) > LIMIT[c] ? `The ${L.CHANNELS[c]} post is too long.` : '').find(Boolean);
-    if (no) { wrong.textContent = no; return; }
+    const film = html ? filmed() : !!i.film;
+    if (no || film && !(+secs.value >= 3 && +secs.value <= 90)) { wrong.textContent = no || 'Choose from 3 to 90 seconds of video.'; return; }
     if (i.when === 'date') i.at = at.value;
-    if (await change(s => { const k = s.items.findIndex(o => o.id === i.id); if (k < 0) throw new Error('It was published or deleted meanwhile'); const was = s.items[k]; s.items[k] = { ...i, done: was.done, fail: was.fail }; return newPictures ? media(i.id, html, newPictures) : {}; })) { if (newPictures) { pictures.delete(i.id); draw(); } d.close(); } else wrong.textContent = $('say').textContent;
+    let film_ = {};
+    if (film && html && (newPictures || !item.film || item.film.secs !== +secs.value)) {
+      if (busy) return;
+      busy = 1; try { const v = await videos(i.id, html, +secs.value, t => { wrong.textContent = t; }); i.film = v.film; film_ = v.files; wrong.textContent = ''; } catch (e) { wrong.textContent = e.message; return; } finally { busy = 0; }
+    } else if (!film && i.film) { delete i.film; film_ = noVideos(i.id); }
+    if (await change(s => { const k = s.items.findIndex(o => o.id === i.id); if (k < 0) throw new Error('It was published or deleted meanwhile'); const was = s.items[k]; s.items[k] = { ...i, done: was.done, fail: was.fail }; return { ...(newPictures ? media(i.id, html, newPictures) : {}), ...film_ }; })) { if (newPictures) { pictures.delete(i.id); draw(); } d.close(); } else wrong.textContent = $('say').textContent;
   };
-  const remove = async () => { if (ask(`Delete ${i.title || i.name} from the control panel?${onSite ? ' It stays on the website.' : ''}`) && await change(s => { s.items = s.items.filter(o => o.id !== i.id); return Object.fromEntries(Object.keys(media(i.id, '', {})).map(f => [f, null])); }, 'Deleted')) d.close(); };
+  const remove = async () => { if (ask(`Delete ${i.title || i.name} from the control panel?${onSite ? ' It stays on the website.' : ''}`) && await change(s => { s.items = s.items.filter(o => o.id !== i.id); return { ...Object.fromEntries(Object.keys(media(i.id, '', {})).map(f => [f, null])), ...(item.film ? noVideos(i.id) : {}) }; }, 'Deleted')) d.close(); };
   const where = el('div', {}, ...Object.entries(L.CHANNELS).map(([c, n]) => check(n, i.to[c], v => { i.to[c] = v; posts(); }, { disabled: !!(i.done && i.done[c]) || c === 'site' && onSite })), ...L.SOCIAL.filter(c => !state.accounts[c]).map(c => el('p', { className: 'soft', textContent: `${L.CHANNELS[c]} is not connected yet (see Accounts).` })));
-  const d = modal(`Edit ${i.name}`, view, el('div', { className: 'bar' }, onSite ? null : btn('Replace the file', () => file.click(), 'small'), file), field('When', how), atBox, qBox, el('span', { className: 'label', textContent: 'Where' }), where, el('div', { className: 'two' }, field('Title', title), field('Story', pick)), field('File name on the website', name), field('Description', desc), field('For people who cannot see the picture', alt), box, wrong, el('div', { className: 'bar' }, btn('Save', save, 'main'), btn('Cancel', () => d.close()), btn('Delete', remove, 'bad')));
+  const d = modal(`Edit ${i.name}`, view, el('div', { className: 'bar' }, onSite ? null : btn('Replace the file', () => file.click(), 'small'), file), field('When', how), atBox, qBox, el('span', { className: 'label', textContent: 'Where' }), where, filmBox, el('div', { className: 'two' }, field('Title', title), field('Story', pick)), field('File name on the website', name), field('Description', desc), field('For people who cannot see the picture', alt), box, wrong, el('div', { className: 'bar' }, btn('Save', save, 'main'), btn('Cancel', () => d.close()), btn('Delete', remove, 'bad')));
   posts();
 }
 

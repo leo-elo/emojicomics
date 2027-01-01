@@ -5,7 +5,8 @@ export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- What is planned: queue.json, in the private repository ----
 // items: { id, name (its file on the site), story, title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
-//          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } } }
+//          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } },
+//          film: { secs, size } when it's posted as a video (its files: see videoFiles) }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
 export const SAY = { bluesky: '{title}\n\n{desc}\n\n{link}', instagram: '{title}\n\n{desc}\n\nRead it at emojicomics.net', facebook: '{title}\n\n{desc}\n\n{link}' };
 export const fresh = () => ({
@@ -69,6 +70,11 @@ export function next(state, now = new Date(), ran = null) {
   if (late.length) soon.push(9e5);
   return soon.length ? Math.min(...soon) : null;
 }
+
+// the videos of a comic, in the private repository: vertical for Instagram and Facebook, with its cover, and as drawn for Bluesky
+export const videoFiles = id => ({ tall: `videos/${id}-tall.mp4`, wide: `videos/${id}-wide.mp4`, cover: `videos/${id}-cover.jpg` });
+// Instagram and Facebook take them from the website, where they stay until the comic is posted everywhere
+export const hosted = name => ({ tall: `videos/${name}.mp4`, cover: `videos/${name}.jpg` });
 
 // ---- The website ----
 const MARK = /\/\*series\*\/([\s\S]*?)\/\*end\*\//;
