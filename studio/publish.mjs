@@ -1,4 +1,6 @@
 // The publishing job, run by .github/workflows/publish.yml. Its log is public, so it never says what is being published.
+import net from 'node:net';
+import tls from 'node:tls';
 import * as L from './lib.mjs';
 const env = process.env, key = env.STUDIO_KEY, GH = env.GH_API || undefined, BSKY = env.BSKY_API || 'https://bsky.social', IG = env.IG_API || 'https://graph.facebook.com/v27.0', VIDEO = env.VIDEO_API || 'https://video.bsky.app', LIVE = env.LIVE || L.SITE;
 const PACE = +(env.PACE || 5000), sleep = ms => new Promise(r => setTimeout(r, ms));
@@ -94,6 +96,38 @@ async function facebook(a, { text, alt, name, film }, sure) {
   const { id: post } = await send('feed', { message: text, attached_media: JSON.stringify([{ media_fbid: pic.id }]) });
   return ask(`${IG}/${post}?fields=permalink_url&access_token=${encodeURIComponent(me.access_token)}`).then(r => r.permalink_url || `https://www.facebook.com/${post}`, () => `https://www.facebook.com/${post}`);
 }
+// ---- Email: one message to the Google group, which sends it to the subscribers. It goes out through Gmail ----
+async function mail(a, message, sure) {
+  const [host, port] = (env.MAIL_API || 'smtp.gmail.com:465').split(':'), s = env.MAIL_API ? net.connect(+port, host) : tls.connect({ host, port: +port, servername: host });
+  let got = '', wake = () => {}, broke = null;
+  s.setEncoding('utf8'); s.setTimeout(60000, () => s.destroy(new Error('Gmail did not answer')));
+  s.on('data', d => { got += d; wake(); }); s.on('error', e => { broke = e; wake(); }); s.on('close', () => { broke ||= new Error('Gmail closed the connection'); wake(); });
+  const answer = async want => {
+    for (;;) {
+      const m = /^(?:\d{3}-.*\r?\n)*(\d{3})(?: .*)?\r?\n/.exec(got);
+      if (m) { got = got.slice(m[0].length); if (m[1][0] === want) return; throw new Error(m[1] === '535' ? 'Gmail did not take the address and app password' : `Gmail answered: ${m[0].trim().replace(/\s+/g, ' ').slice(0, 200)}`); }
+      if (broke) throw broke;
+      await new Promise(r => { wake = r; });
+    }
+  };
+  const say = (line, want) => { s.write(line + '\r\n'); return answer(want); };
+  try {
+    await answer('2'); await say('EHLO emojicomics.net', '2');
+    await say('AUTH PLAIN ' + Buffer.from(`\0${a.address}\0${a.password}`).toString('base64'), '2');
+    if (message) { await say(`MAIL FROM:<${a.address}>`, '2'); await say(`RCPT TO:<${a.group}>`, '2'); await say('DATA', '3'); await sure(); await say(message + '\r\n.', '2'); }
+    s.write('QUIT\r\n');
+  } finally { s.end(); }
+}
+async function email(a, { text, alt, name, link }, sure) {
+  const [subject, ...rest] = text.split('\n'), body = rest.join('\n').trim(), esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  const b64 = t => Buffer.from(t).toString('base64').replace(/.{76}(?=.)/g, '$&\r\n'), edge = 'comic-' + crypto.randomUUID();
+  const words = [...subject.trim()].reduce((l, c) => { Buffer.byteLength(l.at(-1) + c) > 42 ? l.push(c) : l.push(l.pop() + c); return l; }, ['']).map(w => `=?UTF-8?B?${Buffer.from(w).toString('base64')}?=`).join('\r\n ');
+  const html = `<!DOCTYPE html><html lang="en"><body style="margin:0;padding:16px;font:18px/1.5 'Comic Sans MS','Chalkboard SE',cursive,sans-serif"><p style="margin:0 0 16px"><a href="${esc(link)}"><img src="${L.SITE}/images/${name}.png" alt="${esc(alt)}" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0"></a></p><p style="margin:0">${esc(body).replace(/https?:\/\/[^\s<]+[^\s<.,;:!?)]/g, u => `<a href="${u}">${u}</a>`).replace(/\n/g, '<br>')}</p></body></html>`;
+  const part = (type, t) => `--${edge}\r\nContent-Type: ${type}; charset=utf-8\r\nContent-Transfer-Encoding: base64\r\n\r\n${b64(t)}\r\n`;
+  await mail(a, [`From: Emoji Comics <${a.address}>`, `To: ${a.group}`, `Subject: ${words}`, `Date: ${new Date().toUTCString().replace('GMT', '+0000')}`, `Message-ID: <${crypto.randomUUID()}@emojicomics.net>`, 'MIME-Version: 1.0', `Content-Type: multipart/alternative; boundary="${edge}"`, '', part('text/plain', body) + part('text/html', html) + `--${edge}--`].join('\r\n'), sure);
+  return `https://groups.google.com/g/${a.group.split('@')[0]}`;
+}
+
 // ---- Accounts: whether they work. Instagram's and Facebook's keys are tried again every week, to notice if they stop working ----
 async function accounts() {
   const s = await state();
@@ -101,15 +135,16 @@ async function accounts() {
     const a = s.accounts[c]; if (!a || !a.box) continue;
     const old = a.renewed ? Date.now() - Date.parse(a.renewed) : Infinity;
     if (!a.check && !(c !== 'bluesky' && old > 7 * 864e5)) continue;
-    let out, mail = true;
+    let out, confirmed = true;
     try {
       const k = await account(s, c);
-      if (c === 'bluesky') { const me = await bskyIn(k); out = { who: '@' + me.handle }; mail = me.emailConfirmed !== false; }
+      if (c === 'bluesky') { const me = await bskyIn(k); out = { who: '@' + me.handle }; confirmed = me.emailConfirmed !== false; }
+      else if (c === 'email') { await mail(k); out = { who: `${k.address}, for ${k.group}`, renewed: new Date().toISOString() }; }
       else if (c === 'facebook') out = { who: (await fbPage(k)).name, renewed: new Date().toISOString() };
       else out = { who: '@' + (await igMe(k)).username, renewed: new Date().toISOString() };
       out.bad = undefined;
     } catch (e) { out = { bad: e.message, renewed: new Date(Date.now() - 6.9 * 864e5).toISOString() }; }
-    await save(n => { const now = n.accounts[c]; if (!now || now.box.data !== a.box.data) return; Object.assign(now, out); delete now.check; if (out.bad) note(n, `${L.CHANNELS[c]}: ${out.bad}`, true); else if (!mail) note(n, 'Bluesky: the email of the account is not confirmed, so Bluesky will not take videos', true); });
+    await save(n => { const now = n.accounts[c]; if (!now || now.box.data !== a.box.data) return; Object.assign(now, out); delete now.check; if (out.bad) note(n, `${L.CHANNELS[c]}: ${out.bad}`, true); else if (!confirmed) note(n, 'Bluesky: the email of the account is not confirmed, so Bluesky will not take videos', true); });
   }
 }
 // ---- One comic ----
@@ -132,7 +167,7 @@ async function send(id) {
   } else if (item.to.site && !(item.done && item.done.site)) { await finish(id); return; }
   else {   // already on the site
     const series = L.readSeries(await (await site.now()).text('index.html')), t = series.find(t => t.story === item.story), n = t ? t.comics.findIndex(c => c[0] === item.name) : -1;
-    info = { part: n + 1, title: item.title || (t ? `${t.title} #${n + 1}` : ''), storytitle: t ? t.title : '' };
+    info = { part: n + 1, number: n < 0 ? 0 : t.comics[n][2], title: item.title || (n < 0 ? '' : `${t.title} #${t.comics[n][2]}`), storytitle: t ? t.title : '' };
     if (n < 0) { for (const c of L.SOCIAL) if (wants(c)) await no(c, new Error('The comic is not on the website'), true); await finish(id); return; }
     if (meta) await site.edit('A picture for sharing', async now => ({ [`images/${item.name}.jpg`]: files.jpg, ...host }));
   }
@@ -142,12 +177,12 @@ async function send(id) {
     await sleep(PACE);
   }
   const what = { ...info, desc: item.desc, story: item.story, link: L.link(item.story, info.part) };
-  for (const [c, post] of [['bluesky', bluesky], ['instagram', instagram], ['facebook', facebook]]) {
+  for (const [c, post] of [['bluesky', bluesky], ['instagram', instagram], ['facebook', facebook], ['email', email]]) {
     if (!wants(c)) continue;
     let sent = false;
     // right before posting, it's marked as sent: if the answer never comes, it isn't posted twice
     const sure = async () => { await save(n => { const i = find(n); (i.fail ||= {})[c] = { n: 9, why: 'It may have been posted: the answer did not arrive. Look there before trying again' }; }); sent = true; };
-    try { await ok(c, await post(await account(s, c), { text: L.words(s, item, c, what), alt: item.alt, name: item.name, full, jpg: files.jpg, size: item.size, film }, sure)); }
+    try { await ok(c, await post(await account(s, c), { text: L.words(s, item, c, what), alt: item.alt, name: item.name, link: what.link, full, jpg: files.jpg, size: item.size, film }, sure)); }
     catch (e) { await no(c, sent ? new Error(`${e.message}. Look there before trying again`) : e, sent); }
   }
   await finish(id);

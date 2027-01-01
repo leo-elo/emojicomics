@@ -181,11 +181,12 @@
 </div>
 
 <script>
-  // Every series, oldest first, with its comics, oldest first: each name is a file in comics/, with the day it was published.
+  // Every series, oldest first, with its comics, oldest first: each name is a file in comics/, with the day it was published
+  // and its number: its place among all the comics published, whatever their story.
   // story: the name used with the part number, as in “Welcome, part 1”; emoji: the first one in its first comic
   // (the control panel, in studio/, writes this list)
   const SERIES = /*series*/[
-    {"title":"Welcome to Emoji Comics","story":"Welcome","emoji":"🙂","comics":[["ec1","2027-01-01"]]}
+    {"title":"Welcome to Emoji Comics","story":"Welcome","emoji":"🙂","comics":[["ec1","2027-01-01",1]]}
   ]/*end*/;
 
   const $ = id => document.getElementById(id);
@@ -213,11 +214,11 @@
     $('stories').prepend(row);
   });
   // above them, the newest comic of all: its social media image, title and date
-  const newest = SERIES.flatMap(({ comics }, i) => comics.map(([name, day], j) => ({ name, day, i, j }))).reduce((a, b) => a && a.day > b.day ? a : b, null);
+  const newest = SERIES.flatMap(({ comics }, i) => comics.map(([name, day, number], j) => ({ name, day, number, i, j }))).reduce((a, b) => a && a.day > b.day ? a : b, null);
   if (newest) {
-    const { name, day, i, j } = newest, a = document.createElement('a'), img = new Image(1200, 630), title = document.createElement('strong'), time = document.createElement('time');
+    const { name, day, number, i, j } = newest, a = document.createElement('a'), img = new Image(1200, 630), title = document.createElement('strong'), time = document.createElement('time');
     img.src = `images/${name}.png`; img.alt = '';
-    title.textContent = `${SERIES[i].title} #${j + 1}`; time.dateTime = day; time.textContent = date(day);
+    title.textContent = `${SERIES[i].title} #${number || j + 1}`; time.dateTime = day; time.textContent = date(day);
     a.id = 'latest'; a.href = address(i, j); a.style.setProperty('--color', color(i)); a.append(img, title, time);
     $('stories').prepend(a);
   }

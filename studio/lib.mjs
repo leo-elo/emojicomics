@@ -1,6 +1,6 @@
 // Emoji Comics © 2027 Leonardo Flores. Shared by the control panel (index.html) and the publishing job (publish.mjs).
 export const SITE = 'https://emojicomics.net', OWNER = 'leo-elo', PUBLIC = 'emojicomics', PRIVATE = 'emojicomics-queue';
-export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Instagram', facebook: 'Facebook' }, SOCIAL = ['bluesky', 'instagram', 'facebook'];
+export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Instagram', facebook: 'Facebook', email: 'Email' }, SOCIAL = ['bluesky', 'instagram', 'facebook', 'email'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- What is planned: queue.json, in the private repository ----
@@ -9,7 +9,7 @@ export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 //          film: { secs, size } when it's posted as a video (its files: see videoFiles) }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
 const POST = 'Today in Emoji Comics: {storytitle}, part {part}\n{link}\n#emojicomics #emoji #comics #elit #DH #creativecoding';
-export const SAY = { bluesky: POST, instagram: POST, facebook: POST };
+export const SAY = { bluesky: POST, instagram: POST, facebook: POST, email: 'New in Emojicomics: {storytitle} {number}\n{link}' };   // an email's first line is its subject
 export const fresh = () => ({
   v: 1, zone: 'America/New_York', paused: false, stories: [], items: [], posted: [], log: [], accounts: {},
   queues: [{ id: 'main', name: 'Main queue', days: [1, 3, 5], times: ['09:00'], paused: false, last: new Date().toISOString() }],
@@ -79,7 +79,10 @@ export const hosted = name => ({ tall: `videos/${name}.mp4`, cover: `videos/${na
 
 // ---- The website ----
 const MARK = /\/\*series\*\/([\s\S]*?)\/\*end\*\//;
-export const readSeries = index => { const m = MARK.exec(index); if (!m) throw new Error('The list of comics was not found in the website'); return JSON.parse(m[1]); };
+// each comic is [its file, its day, its number]. The number is its place among all the comics ever published, whatever its story, and never changes
+export const nextNumber = series => Math.max(0, ...series.flatMap(s => s.comics.map(c => c[2] || 0))) + 1;
+export const numbered = series => { for (const c of series.flatMap(s => s.comics).filter(c => !c[2]).sort((a, b) => a[1] < b[1] ? -1 : a[1] > b[1] ? 1 : 0)) c[2] = nextNumber(series); return series; };
+export const readSeries = index => { const m = MARK.exec(index); if (!m) throw new Error('The list of comics was not found in the website'); return numbered(JSON.parse(m[1])); };
 export const writeSeries = (index, series) => index.replace(MARK, () => `/*series*/[\n${series.map(s => '    ' + JSON.stringify(s).replace(/</g, '\\u003c')).join(',\n')}\n  ]/*end*/`);
 export const slug = story => '#' + story.toLowerCase().replace(/\s+/g, '-');
 export const link = (story, part) => `${SITE}/${slug(story)}/${part}`;
@@ -146,18 +149,18 @@ export async function publishFiles(snap, item, story, files, day) {
   let s = series.find(s => s.story === item.story);
   if (!s) { if (!story) throw new Error(`There is no story called ${item.story}`); series.push(s = { title: story.title, story: story.story, emoji: story.emoji, comics: [] }); }
   let n = s.comics.findIndex(c => c[0] === item.name);
-  if (n < 0) { if (series.some(o => o.comics.some(c => c[0] === item.name))) throw new Error(`${item.name} is already in another story`); n = s.comics.push([item.name, day]) - 1; }
-  const part = n + 1, title = item.title || `${s.title} #${part}`;
+  if (n < 0) { if (series.some(o => o.comics.some(c => c[0] === item.name))) throw new Error(`${item.name} is already in another story`); n = s.comics.push([item.name, day, nextNumber(series)]) - 1; }
+  const part = n + 1, number = s.comics[n][2], title = item.title || `${s.title} #${number}`;
   const out = {
     'index.html': writeSeries(index, series),
     [`comics/${item.name}.html`]: dress(files.html, { ...item, title, day: s.comics[n][1], part }),
     [`images/${item.name}.png`]: files.card, [`images/${item.name}.jpg`]: files.jpg
   };
   out['feed.xml'] = await feed(snap, series, out);
-  return { part, title, storytitle: s.title, files: out };
+  return { part, number, title, storytitle: s.title, files: out };
 }
 // the words of a post, from the item's own or the usual ones
-export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|storytitle|story|part)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
+export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|storytitle|story|part|number)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();
 export const letters = t => [...new Intl.Segmenter().segment(t)].length;
 
 // ---- Bytes and secrets ----
