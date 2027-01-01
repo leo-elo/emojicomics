@@ -46,6 +46,12 @@ export function forecast(state, now = new Date()) {
   }
   return out;
 }
+// when the website gets its next comic, or null. The timer keeps it in next.json, for the line "Next issue" of the site
+export function nextIssue(state, now = new Date()) {
+  if (state.paused) return null;
+  const at = [...forecast(state, now)].filter(([id, t]) => { const i = state.items.find(i => i.id === id); return t > now && i.to.site && !(i.done && i.done.site); }).map(e => +e[1]);
+  return at.length ? new Date(Math.min(...at)).toISOString() : null;
+}
 // what has to go out now; uses up the slots of the queues. A slot with nothing in the queue is lost
 export function due(state, now = new Date()) {
   const out = state.paused ? [] : state.items.filter(i => i.when === 'date' && i.at && instant(i.at, state.zone) <= now).sort((a, b) => a.at < b.at ? -1 : a.at > b.at ? 1 : 0);

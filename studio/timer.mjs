@@ -11,6 +11,12 @@ else {
   const s = await (await new L.Repo(L.PRIVATE, key, env.GH_API || undefined).now()).json('queue.json');
   // the panel has just started the job: when it ends, it starts the timer again
   if (s.asked && Date.now() - Date.parse(s.asked) < 18e5 && !env.RAN) { console.log('The job is running.'); process.exit(0); }
+  // the date of the next comic, for the website. If it can't be written, the timer goes on
+  const text = JSON.stringify({ at: L.nextIssue(s) }) + '\n';
+  await new L.Repo(L.PUBLIC, key, env.GH_API || undefined).edit('The date of the next comic', async now => {
+    const was = await now.text('next.json').catch(e => { if (e.status === 404) return ''; throw e; });
+    return was === text ? null : { 'next.json': text };
+  }).catch(() => console.log('The date of the next comic was not written.'));
   left = L.next(s, new Date(), env.RAN ? new Date(env.RAN) : null);
 }
 if (left === null) { console.log('Nothing planned.'); process.exit(0); }
