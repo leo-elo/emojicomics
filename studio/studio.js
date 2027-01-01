@@ -289,13 +289,17 @@ function stories() {
 function accounts() {
   const card = (c, help, inputs, make) => {
     const a = state.accounts[c], list = inputs.map(([name, k, type, ph]) => { const i = el('input', { type, autocomplete: 'off', placeholder: ph }); i.dataset.k = k; return [name, i]; });
-    const connect = () => { const o = Object.fromEntries(list.map(([, i]) => [i.dataset.k, i.value.trim()])); if (Object.values(o).some(v => !v)) return say('Fill in every box.', true); const sealed = L.sealAccount(make(o), key);
+    const connect = () => { const o = Object.fromEntries(list.map(([, i]) => [i.dataset.k, i.value.trim()])); if (Object.values(o).some(v => !v)) return say('Fill in every box.', true); let sealed; try { sealed = L.sealAccount(make(o), key); } catch (e) { return say(e.message, true); }
       change(async s => { s.accounts[c] = { box: await sealed, check: true }; }, 'Saved').then(ok => ok && start_()); };
     return el('div', { className: 'row' }, el('div', { className: 'mid' }, el('h3', { textContent: L.CHANNELS[c] }), el('p', { className: a && a.bad ? 'bad-text' : '', textContent: !a ? 'Not connected.' : a.bad ? `Not working: ${a.bad}` : a.who ? `Connected as ${a.who}.` : 'Saved. It is checked the next time the publishing job runs.' }), ...help, ...list.map(([n, i]) => field(n, i)),
       el('div', { className: 'bar' }, btn(a ? 'Replace' : 'Connect', connect, 'main small'), a ? btn('Check', () => change(s => { s.accounts[c].check = true; }).then(ok => ok && start_()), 'small') : null, a ? btn('Disconnect', () => ask(`Disconnect ${L.CHANNELS[c]}?`) && change(s => { delete s.accounts[c]; for (const i of s.items) i.to[c] = false; }), 'small bad') : null)));
   };
   return [el('p', { className: 'soft', textContent: 'These keys are encrypted before they leave this page, and kept in the private repository. Only the publishing job can use them.' }),
-    card('bluesky', [el('p', {}, 'Make an ', el('a', { href: 'https://bsky.app/settings/app-passwords', target: '_blank', rel: 'noopener', textContent: 'app password' }), ' in Bluesky. Don\'t use the password of the account.')], [['Handle', 'handle', 'text', 'name.bsky.social'], ['App password', 'password', 'password', 'xxxx-xxxx-xxxx-xxxx']], o => ({ handle: o.handle.replace(/^@/, ''), password: o.password })),
+    card('bluesky', [el('p', {}, 'Make an ', el('a', { href: 'https://bsky.app/settings/app-passwords', target: '_blank', rel: 'noopener', textContent: 'app password' }), ' in Bluesky. Don\'t use the password of the account.')], [['Handle', 'handle', 'text', 'name.bsky.social'], ['App password', 'password', 'password', 'xxxx-xxxx-xxxx-xxxx']], o => {
+      let handle = o.handle.toLowerCase().replace(/^.*\/profile\//, '').replace(/[^a-z0-9.-]/g, ''), password = o.password.replace(/[^\x21-\x7e]/g, ''); if (!handle.includes('.')) handle += '.bsky.social';
+      if (!/^[a-z0-9]{4}(-[a-z0-9]{4}){3}$/.test(password)) throw new Error('That is not an app password. It looks like xxxx-xxxx-xxxx-xxxx, and is made in Bluesky: Settings, Privacy and security, App passwords.');
+      return { handle, password };
+    }),
     card('instagram', [el('p', {}, 'The account has to be a professional one (Creator or Business). Make a key in the ', el('a', { href: 'https://developers.facebook.com/apps/', target: '_blank', rel: 'noopener', textContent: 'Meta app dashboard' }), ': Instagram, API setup with Instagram login, Generate token. It is renewed by itself every week.')], [['Access token', 'token', 'password', '']], o => o)];
 }
 
