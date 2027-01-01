@@ -1,0 +1,20 @@
+# Publishes what is due, from the control panel at emojicomics.net/studio/
+name: Publish
+on:
+  schedule:
+    - cron: '4,19,34,49 * * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: node studio/publish.mjs
+        env:
+          STUDIO_KEY: ${{ secrets.STUDIO_KEY }}
