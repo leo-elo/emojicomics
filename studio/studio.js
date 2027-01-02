@@ -1,6 +1,7 @@
 // Emoji Comics control panel © 2027 Leonardo Flores. Everything it does goes through GitHub, with a key that only the password opens.
 import * as L from './lib.mjs';
 import { filmOf } from './film.mjs';
+import { wordsIn, NAMES } from './words.mjs';
 const $ = id => document.getElementById(id);
 const el = (tag, o = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(o)) if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v); e.append(...kids.filter(k => k !== null && k !== undefined && k !== false)); return e; };
 const btn = (text, onclick, cls = '', o = {}) => el('button', { type: 'button', textContent: text, className: cls, onclick, ...o });
@@ -96,12 +97,10 @@ async function videos(id, html, secs, tell = say) {
   return { film: { secs, size: b.size }, files: { [f.tall]: a.mp4, [f.cover]: a.cover, [f.wide]: b.mp4 } };
 }
 const noVideos = id => Object.fromEntries(Object.values(L.videoFiles(id)).map(f => [f, null]));
-// the words of a comic, for its description and for people who can't see the picture
+// the words of a comic, for its description and for people who can't see the picture: in reading order, with the emoji and who speaks
 function wordsOf(html) {
-  const d = readDoc(html), all = []; let panels = 0;
-  (function walk(n) { if (n.k) n.k.forEach(walk); else { panels++; for (const i of n.p.items) if (i.k !== 'emoji' && i.t) all.push([i.k, i.t.replace(/\[\/?(sh|[bisuf])\]/gi, '').replace(/\s+/g, ' ').trim()]); } })(d.tree);
-  const count = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][panels] || panels, said = all.filter(w => w[1]);
-  return { desc: (said.find(w => w[0] === 'caption') || said[0] || ['', ''])[1], alt: `A ${count}-panel comic with emoji characters: ${said.map(w => w[1]).join(' ')}` };
+  const { panels } = wordsIn(html, NAMES), lines = panels.flatMap(p => p.lines), of = k => lines.find(([how]) => how.startsWith(k));
+  return { desc: (of('Caption') || lines[0] || ['', ''])[1], alt: L.describe(html) };
 }
 // without the comic's own scripts; the page's policy lets only this site's files run in it, and the sandbox keeps it apart from the panel
 const preview = html => el('iframe', { title: 'Preview', sandbox: 'allow-scripts', srcdoc: html.replace(/<script>[\s\S]*?<\/script>/g, '') + (html.includes(' data-tail="') ? '<script src="tail.js"></script>' : '') });

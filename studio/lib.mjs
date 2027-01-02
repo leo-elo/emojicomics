@@ -1,4 +1,5 @@
 // Emoji Comics © 2027 Leonardo Flores. Shared by the control panel (index.html) and the publishing job (publish.mjs).
+import { readable, wordsIn, NAMES } from './words.mjs';
 export const SITE = 'https://emojicomics.net', OWNER = 'leo-elo', PUBLIC = 'emojicomics', PRIVATE = 'emojicomics-queue';
 export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Instagram', facebook: 'Facebook', email: 'Email' }, SOCIAL = ['bluesky', 'instagram', 'facebook', 'email'];
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
@@ -103,6 +104,7 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
 <meta name="description" content="${d}">
 <meta name="author" content="Leonardo Flores">
 <meta name="copyright" content="© ${year} Leonardo Flores">
+<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="${day}">
@@ -121,7 +123,12 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
 <meta name="twitter:image" content="${img}">
 `;
   const head = html.slice(0, at).replace(/<!-- “[^\n]*” © [^\n]*-->\n/, '').replace('<html lang="en">\n', () => `<html lang="en">\n<!-- “${String(title).replace(/--+|[<>]/g, '-')}” © ${year} Leonardo Flores (https://leonardoflores.net) -->\n`);
-  return head + tags + html.slice(to);
+  return readable(head + tags + html.slice(to), title, NAMES);   // with its words, for screen readers
+}
+// the picture of a comic, in words: its panels in order, with the emoji and who says what
+export function describe(html) {
+  const { panels } = wordsIn(html, NAMES), n = panels.length, count = ['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'][n] || n, end = t => /[.!?…]["”’)]?$/.test(t) ? t : t + '.';
+  return [`A ${count}-panel comic with emoji characters.`, ...panels.map(({ cast, lines }, i) => [`Panel ${i + 1}:`, ...(cast.length ? [end(cast.join('; '))] : []), ...lines.map(([how, t]) => end(`${how}: ${t}`))].join(' '))].join(' ');
 }
 export function undress(html) {   // the title, description and picture description of a published comic
   const head = html.slice(0, html.indexOf('<style>')), get = re => { const m = re.exec(head); return m ? unesc(m[1]) : ''; };

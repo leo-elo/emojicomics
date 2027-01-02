@@ -7,6 +7,7 @@
 <title>Emoji Comics</title>
 <meta name="description" content="A creative project to explore comics &amp; emoji on the Web.">
 <meta name="author" content="Leonardo Flores">
+<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
 <meta name="theme-color" content="#000000">
 <link rel="canonical" href="https://emojicomics.net/">
 <link rel="alternate" type="application/rss+xml" title="Emoji Comics" href="https://emojicomics.net/feed.xml">
@@ -41,13 +42,13 @@
 
   /* the first page: every story in a caption, with links to its first and latest comics */
   #stories { --wide: min(100%, 44rem, max(20rem, 90vh)); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
-  .home main, .home #series, .home #view, .home #home, .story main, .story #view, .panels #home, .panels #tools a { display: none !important; }
+  .home main, .home #series, .home #view, .home #still, .home #home, .story main, .story #view, .story #still, .panels #home, .panels #tools a { display: none !important; }
   #page:not(.home) #stories { display: none; }
   #stories div { flex: none; align-self: center; width: var(--wide); display: flex; align-items: center; gap: 14px; margin: 9px 0; }   /* as wide as the newest comic */
   #storiesTitle { flex: none; margin: auto 0 0; color: var(--yellow); text-align: center; font-weight: bold; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
-  #stories h2 { flex: 1 1 0; min-width: 0; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
-  #stories h2 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
-  @media (hover: hover) { #stories h2 a:hover, #series a:hover { text-decoration: underline; } }
+  #stories h3 { flex: 1 1 0; min-width: 0; margin: 0; color: #fff; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories h3 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  @media (hover: hover) { #stories h3 a:hover, #series a:hover { text-decoration: underline; } }
   #stories span { font: 1.9em/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
   #stories p { display: flex; gap: 10px; margin: 0; }
   #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
@@ -99,7 +100,8 @@
   /* panel by panel, on small screens and touchscreens: one panel as large as the screen allows, with the tools in the corner */
   #view { display: none; }
   @media (max-width: 700px), (max-height: 500px), (pointer: coarse) { #view { display: grid; } }
-  #view svg, #make svg, #home svg { width: 20px; height: 20px; stroke-width: 2; }
+  #still[aria-pressed=false] .play, #still[aria-pressed=true] .pause { display: none; }
+  #view svg, #still svg, #make svg, #home svg { width: 20px; height: 20px; stroke-width: 2; }
   .panels #view .one, #page:not(.panels) #view .all { display: none; }
   .panels header, .panels #up, .panels main > button, .panels #part, .panels small { visibility: hidden; }
   .panels #frame { position: fixed; inset: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); z-index: 2; }
@@ -145,8 +147,8 @@
     <h1><a href="#" title="Home">Emoji Comics</a></h1>
     <h2 id="series" aria-live="polite"><a title="All the comics in this story"></a></h2>
   </header>
-  <nav id="stories" aria-label="Stories"></nav>
-  <nav id="issues" aria-label="Comics in this story"></nav>
+  <div id="stories" role="main" aria-label="Latest comic and stories"></div>
+  <div id="issues" role="main" aria-label="Comics in this story"></div>
   <main>
     <div id="up">
       <button id="first" title="Beginning of the series" aria-label="Beginning of the series"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L12 5L19 12M5 20L12 13L19 20"/></svg></button>
@@ -163,6 +165,7 @@
     <div id="tools">
       <button id="home" title="Home" aria-label="Home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.5 12L12 3L21.5 12M5 10V21H10V14.5H14V21H19V10"/></svg></button>
       <button id="help" title="About" aria-label="About">?</button>
+      <button id="still" title="Stop the motion" aria-label="Stop the motion" aria-pressed="false" hidden><svg class="pause" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4v16M16 4v16"/></svg><svg class="play" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4l12 8-12 8z"/></svg></button>
       <button id="view"><svg class="one" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="1"/></svg><svg class="all" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 3H12V21H2ZM15 3H22V10.5H15ZM15 13.5H22V21H15Z"/></svg></button>
       <button id="full" title="Fullscreen" aria-label="Fullscreen">⛶</button>
       <button id="make" title="Make comics with Emoji Comics Builder" aria-label="Make comics with Emoji Comics Builder"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 21L4.5 15.5L16.5 3.5L20.5 7.5L8.5 19.5ZM13.5 6.5L17.5 10.5"/></svg></button>
@@ -196,7 +199,7 @@
       <li>With a Google account: <a href="https://groups.google.com/g/emojicomics" target="_blank" rel="noopener">open the group</a> and click "Join group".</li>
       <li>With any email address: <a href="mailto:emojicomics+subscribe@googlegroups.com?subject=Subscribe">send an email</a> to the address below, then confirm when Google Groups replies.</li>
     </ul>
-    <p class="copy"><span id="address">emojicomics+subscribe@googlegroups.com</span> <button id="copy">Copy</button></p>
+    <p class="copy"><span id="address">emojicomics+subscribe@googlegroups.com</span> <button id="copy" aria-live="polite">Copy</button></p>
     <p>Every email says how to unsubscribe. <a href="privacy/" target="_blank">Privacy</a></p>
     <button id="signUpClose">Close</button>
   </dialog>
@@ -221,7 +224,7 @@
   const address = (s, c) => `${storyAddress(s)}/${c + 1}`;
   const date = day => new Date(day + 'T12:00').toLocaleDateString('en-US', { dateStyle: 'long' });
   SERIES.forEach(({ title, emoji, comics }, i) => {
-    const row = document.createElement('div'), h2 = document.createElement('h2'), all = document.createElement('a'), face = document.createElement('span'), links = document.createElement('p');
+    const row = document.createElement('div'), h2 = document.createElement('h3'), all = document.createElement('a'), face = document.createElement('span'), links = document.createElement('p');
     face.textContent = emoji; face.setAttribute('aria-hidden', 'true');
     all.href = storyAddress(i);
     all.style.background = color(i);
@@ -236,7 +239,7 @@
     $('stories').prepend(row);
   });
   const heading = document.createElement('strong');
-  heading.id = 'storiesTitle'; heading.textContent = 'Stories:';
+  heading.id = 'storiesTitle'; heading.setAttribute('role', 'heading'); heading.ariaLevel = '2'; heading.textContent = 'Stories:';
   $('stories').prepend(heading);
   // above them, the newest comic of all: its date, social media image and title
   const newest = SERIES.flatMap(({ comics }, i) => comics.map(([name, day, number], j) => ({ name, day, number, i, j }))).reduce((a, b) => a && a.day > b.day ? a : b, null);
@@ -300,8 +303,12 @@
     const i = SERIES.findIndex((_, i) => storyAddress(i) === here);
     showing(i < 0 ? 'home' : 'story');
     if (i >= 0) showStory(i);
+    document.title = i < 0 ? 'Emoji Comics' : `${SERIES[i].title} | Emoji Comics`;
   }
-  window.addEventListener('hashchange', () => { route(); counted(); });
+  window.addEventListener('hashchange', () => {
+    route(); counted();
+    $('page').querySelector($('page').matches('.home') ? 'h1 a' : '#series a').focus({ preventScroll: true });   // what was clicked may be gone: the keyboard goes on from the title
+  });
 
   // panel by panel, on small screens and touchscreens: which panel is showing (-1: the whole comic)
   const small = matchMedia('(max-width: 700px), (max-height: 500px), (pointer: coarse)');
@@ -319,6 +326,13 @@
   const previousPanel = () => setPanel(panel - 1);   // before the first one, the whole comic
   let panelAt = () => 0;   // the panel at a point of the comic
   const tapped = (x, y) => panel < 0 ? panels.length && setPanel(panelAt(x, y)) : x < $('comic').clientWidth / 2 ? previousPanel() : nextPanel();   // on the whole comic, the panel tapped; on a panel, the left half goes back
+  // one panel showing: the arrow keys go from one to the next, and Escape back to the whole comic
+  const panelKeys = e => {
+    if (panel < 0 || e.altKey || e.ctrlKey || e.metaKey || document.querySelector('dialog[open]')) return;
+    const go = { ArrowRight: nextPanel, ArrowDown: nextPanel, ArrowLeft: previousPanel, ArrowUp: previousPanel, Escape: () => setPanel(-1) }[e.key];
+    if (go) { e.preventDefault(); go(); }
+  };
+  document.addEventListener('keydown', panelKeys);
   $('home').onclick = () => { location.hash = ''; };
   $('make').onclick = () => window.open('https://leo-elo.github.io/tools/emoji-comics-builder/', '_blank', 'noopener');
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
@@ -328,10 +342,12 @@
     setPanel(-1);
     const { title, story, comics } = SERIES[s], [name, day] = comics[c];
     nameStory(s);
+    document.title = `${title} #${comics[c][2] || c + 1} | Emoji Comics`;
     $('part').textContent = `${story}, part ${c + 1} · ${date(day)}`;
     if (nextIssue && isNewest(s, c)) $('part').append(nextLine());
     $('comic').title = `${title}, comic ${c + 1} of ${comics.length}`;
     draw = () => {}; panels = [];
+    $('still').hidden = true;
     $('comic').style.visibility = 'hidden';   // until it's in place
     // replace: moving between comics doesn't fill the browser's Back button
     $('comic').contentWindow.location.replace(new URL(`comics/${name}.html`, location.href));
@@ -339,15 +355,23 @@
     $('down').classList.toggle('none', c === comics.length - 1);
     $('left').classList.toggle('none', s === 0);
     $('right').classList.toggle('none', s === SERIES.length - 1);
+    const at = document.activeElement;   // a button that can't be used any more gives the keyboard to the title
+    if (at && (at.disabled || at.classList.contains('none'))) $('series').firstElementChild.focus({ preventScroll: true });
   }
+  const setStill = on => { $('still').setAttribute('aria-pressed', on); $('still').title = on ? 'Move again' : 'Stop the motion'; };
   // The whole comic is in view, with no scrolling: where its words would be under 11 pixels, it's arranged for a screen up
   // to MOST times larger and shown that much smaller. A longer comic scrolls, with part of the next panel showing below.
   const MOST = 1.8;
   $('comic').onload = () => {
     const f = $('comic'), { contentDocument: d, contentWindow: w } = f, svg = d.querySelector('svg'), style = d.createElement('style');
     if (!svg) return;   // no comic yet
-    style.textContent = 'html { scrollbar-width: none; } html, body { background: #000 !important; } ::-webkit-scrollbar { display: none; }';
+    style.textContent = 'html { scrollbar-width: none; } html, body { background: #000 !important; } #still { display: none; } ::-webkit-scrollbar { display: none; }';
     d.head.append(style);
+    // a comic that moves has its own button to stop it, which this page's replaces
+    const still = d.getElementById('still'), calm = w.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (still) still.hidden = true;
+    $('still').hidden = !still || calm; setStill(false);
+    $('still').onclick = () => { still.click(); setStill(still.getAttribute('aria-pressed') === 'true'); };
     let wide = 1, tall = 1, busy = false;   // the space the comic is told it has, compared to the real one
     Object.defineProperty(d.documentElement, 'clientWidth', { configurable: true, get: () => f.clientWidth * wide });
     Object.defineProperty(w, 'innerHeight', { configurable: true, get: () => f.clientHeight * tall });
@@ -392,6 +416,7 @@
     w.addEventListener('resize', fit);
     draw = fit;
     fit();
+    d.addEventListener('keydown', panelKeys);
     d.addEventListener('click', e => { if (small.matches) tapped(e.clientX, e.clientY); });
     f.style.visibility = '';
     swipes(d);
