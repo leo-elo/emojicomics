@@ -31,20 +31,46 @@ const tick = () => site.call('/actions/workflows/timer.yml/dispatches', { method
 async function plan(fn) { let now; await desk.edit('Control panel', async snap => { now = await snap.json('queue.json'); const was = structuredClone(now), files = await fn(now) || {}; slotsFrom(was, now); L.nameAll(now, series); return { ...files, 'queue.json': write(now) }; }); state = now; tick(); }
 const change = (fn, done = 'Saved') => run('Saving…', async () => { await plan(fn); draw(); }, done);
 
+// ---- Staying signed in, on a browser where that was chosen ----
+// The GitHub key is kept in this browser only, encrypted, until Lock is clicked or the password changes (lock: the locked key it came from)
+const kept = (mode, fn) => new Promise((yes, no) => {
+  const o = indexedDB.open('emojicomics-studio', 1);
+  o.onupgradeneeded = () => o.result.createObjectStore('kept'); o.onerror = () => no(o.error);
+  o.onsuccess = () => { const t = o.result.transaction('kept', mode), r = fn(t.objectStore('kept')); t.oncomplete = () => { o.result.close(); yes(r.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; };
+});
+const forget = () => kept('readwrite', s => s.clear()).catch(e => console.error(e));
+async function keep(box) {
+  const k = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']), iv = crypto.getRandomValues(new Uint8Array(12));
+  const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, k, new TextEncoder().encode(key));
+  await kept('readwrite', s => s.put({ k, iv, data, lock: box.data }, 'key'));
+}
+async function remembered(box) {
+  try {
+    const r = await kept('readonly', s => s.get('key'));
+    if (!r) return '';
+    if (r.lock !== box.data) { await forget(); return ''; }
+    return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: r.iv }, r.k, r.data));
+  } catch (e) { console.error(e); return ''; }
+}
+
 // ---- Entering ----
 async function start() {
   let box = null, r;
   try { r = await fetch('lock.json', { cache: 'no-store' }); if (r.ok) box = await r.json(); else if (r.status !== 404) throw 0; } catch (e) { $('lock').replaceChildren(el('h1', { textContent: 'Emoji Comics' }), el('p', { textContent: 'The control panel could not load. Try again in a moment.' })); $('lock').hidden = false; return; }
   const p = el('p', { className: 'bad-text', role: 'alert' });
+  if (box && (key = await remembered(box))) {
+    try { await enter(); return; } catch (e) { p.textContent = e.message; key = ''; site = desk = undefined; if (e.status === 401) await forget(); }
+  }
   $('lock').hidden = false;
   if (box) {
+    let stay = false;
     const pass = el('input', { type: 'password', autocomplete: 'current-password', required: true }), go = el('button', { className: 'main', textContent: 'Enter' });
     $('lock').replaceChildren(el('h1', { textContent: 'Emoji Comics' }), el('form', { onsubmit: async e => {
       e.preventDefault(); go.disabled = true; p.textContent = '';
       try { key = await L.unseal(box, pass.value); } catch { p.textContent = 'That is not the password.'; go.disabled = false; return; }
-      try { await enter(); pass.value = ''; } catch (e) { p.textContent = e.message; }
+      try { await enter(); pass.value = ''; if (stay) await keep(box).catch(e => { console.error(e); say('This browser could not remember you.', true); }); else await forget(); } catch (e) { p.textContent = e.message; }
       go.disabled = false;
-    } }, el('input', { type: 'text', autocomplete: 'username', value: 'emojicomics', hidden: true, readOnly: true }), field('Password', pass), go, p), el('p', { className: 'soft' }, btn('Use a new GitHub key', () => setup(p), 'small')));
+    } }, el('input', { type: 'text', autocomplete: 'username', value: 'emojicomics', hidden: true, readOnly: true }), field('Password', pass), check('Keep me signed in on this browser', false, v => { stay = v; }), go, p), el('p', { className: 'soft' }, btn('Use a new GitHub key', () => setup(p), 'small')));
     pass.focus();
   } else setup(p);
 }
@@ -71,7 +97,7 @@ async function load() {
   [series, state] = [L.readSeries(await a.text('index.html')), await b.json('queue.json')];
 }
 async function enter() { if (!site) { site = new L.Repo(L.PUBLIC, key, API); desk = new L.Repo(L.PRIVATE, key, API); } await load(); $('lock').hidden = true; $('app').hidden = false; draw(); }
-$('out').onclick = () => location.reload();   // the key is only in memory
+$('out').onclick = async () => { await forget(); location.reload(); };   // nothing of the key is left in this browser
 
 // ---- Pictures of a comic: for the website and its links (1200 × 630), for Bluesky, and for Instagram ----
 const readDoc = html => { const m = /<!-- (?:Emojicomics|Emoji Comics Builder) settings[^\n]*\n([\s\S]*?)\n-->/.exec(html); if (!m || !/<svg/.test(html)) throw new Error('This file was not saved with Emoji Comics Builder'); return JSON.parse(m[1]); };

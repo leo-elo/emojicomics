@@ -123,6 +123,19 @@
     #left { justify-self: end; } #right { justify-self: start; }
     main { margin: 0 -10px; }
   }
+  /* phones and tablets held upright: room between the titles, the arrows and the comic, and what a tap does under the arrows */
+  #hint { display: none; grid-area: t; margin: 2px 0 4px; text-align: center; font-size: 0.875rem; line-height: 1.3; }
+  @media (pointer: coarse) and (max-aspect-ratio: 1/1) {
+    main { grid-template: "u u u" auto "t t t" auto "c c c" minmax(0, 1fr) "p p p" auto "l d r" auto / 1fr auto 1fr; }
+    #page:not(.home, .story) h2 { margin-top: 2px; }
+    #up { margin-top: 8px; }
+    main:not(:has(> button:not(.none))) > button { display: none; }   /* no arrows under the comic: their room goes to the comic */
+    #hint { display: block; } .panels #hint { visibility: hidden; }
+    #page:not(.home, .story, .panels) #tip { display: none; }
+  }
+  @media (pointer: coarse) and (max-aspect-ratio: 1/1) and (max-height: 680px) { #page:not(.home, .story) h2, #up { margin-top: 0; } #hint { margin: 0; } }   /* short phones: the comic needs it more */
+  /* the frame that shows where the keyboard is isn't needed after a tap */
+  @media (pointer: coarse) { .touched h1 a:focus-visible, .touched #series a:focus-visible { outline: none; } }
   /* phones on their side: titles on one line, and the arrows beside the comic */
   @media (max-height: 500px) and (min-aspect-ratio: 1/1) {
     :root { --btn: 40px; }
@@ -144,7 +157,7 @@
 </style>
 </head>
 <body>
-<div id="page" class="home">
+<div id="page" class="home touched">
   <header>
     <h1><a href="#" title="Home">Emoji Comics</a></h1>
     <h2 id="series" aria-live="polite"><a title="All the comics in this story"></a></h2>
@@ -156,6 +169,7 @@
       <button id="first" title="Beginning of the series" aria-label="Beginning of the series"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12L12 5L19 12M5 20L12 13L19 20"/></svg></button>
       <button id="previous" title="Previous comic" aria-label="Previous comic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11L12 4L19 11"/></svg></button>
     </div>
+    <p id="hint">(click on panel to zoom)</p>
     <button id="left" title="Previous series" aria-label="Previous series"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5L4 12L11 19"/></svg></button>
     <div id="frame"><iframe id="comic" title="Comic"></iframe></div>
     <p id="part" aria-live="polite"></p>
@@ -336,6 +350,8 @@
     if (go) { e.preventDefault(); go(); }
   };
   document.addEventListener('keydown', panelKeys);
+  const touched = d => { for (const [type, on] of [['pointerdown', true], ['keydown', false]]) d.addEventListener(type, () => $('page').classList.toggle('touched', on), true); };   // the last thing used: a finger, or the keyboard
+  touched(document);
   $('home').onclick = () => { location.hash = ''; };
   $('make').onclick = () => window.open('https://leo-elo.github.io/tools/emoji-comics-builder/', '_blank', 'noopener');
   $('view').onclick = () => setPanel(panel < 0 && panels.length ? 0 : -1);
@@ -419,7 +435,7 @@
     w.addEventListener('resize', fit);
     draw = fit;
     fit();
-    d.addEventListener('keydown', panelKeys);
+    d.addEventListener('keydown', panelKeys); touched(d);
     d.addEventListener('click', e => { if (small.matches) tapped(e.clientX, e.clientY); });
     f.style.visibility = '';
     swipes(d);
@@ -487,7 +503,8 @@
       path: () => is('home') ? '/' : '/' + decodeURIComponent(location.hash),
       title: () => is('home') ? 'Emoji Comics' : is('story') ? SERIES.find((_, i) => storyAddress(i) === decodeURIComponent(location.hash)).title : `${SERIES[s].title} #${SERIES[s].comics[c][2] || c + 1}`
     };
-    script.dataset.goatcounter = 'https://emojicomics.goatcounter.com/count'; script.async = true; script.src = 'https://gc.zgo.at/count.js';
+    script.dataset.goatcounter = 'https://emojicomics.goatcounter.com/count'; script.async = true; script.src = 'https://gc.zgo.at/count.v5.js';   // this version only, unchanged: the control panel's key may be kept in this site's storage
+    script.crossOrigin = 'anonymous'; script.integrity = 'sha384-atnOLvQb9t+jTSipvd75X2yginT4PjVbqDdlJAmxMm+wYElFmeR6EmLP5bYeoRVQ';
     document.body.append(script);
   }
 </script>
