@@ -6,7 +6,7 @@ export function wordsIn(html, names) {
   const d = JSON.parse(m[1]), from = html.indexOf('<svg'), svg = html.slice(from, html.indexOf('</svg>', from)), at = new Map(), all = new Map(), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   for (const q of svg.matchAll(/data-i="(\d+)" transform="translate\(([-\d.]+) ([-\d.]+)\)/g)) at.set(+q[1], [+q[2], +q[3]]);
   (function walk(n) { if (n.k) n.k.forEach(walk); else all.set(n.p.id, n.p); })(d.tree);
-  const moves = { emBounce: 'bouncing', emVibrate: 'vibrating', emSway: 'swaying', emPulse: 'pulsing', emFloat: 'floating', emSpin: 'spinning', emPass: 'passing by', emEnter: 'coming in', emPeek: 'peeking in and out', emRebound: 'bouncing off the edges' };
+  const moves = { emBounce: 'bouncing', emVibrate: 'vibrating', emSway: 'swaying', emPulse: 'pulsing', emFloat: 'floating', emSpin: 'spinning', emPass: 'passing by', emEnter: 'coming in', emPeek: 'peeking in and out', emRebound: 'bouncing off the edges', emRicochet: 'bouncing off everything' };
   const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
     // from top to bottom, and from left to right
     const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
@@ -28,7 +28,7 @@ export function wordsIn(html, names) {
 export function readable(html, title, names) {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), w = wordsIn(html, names), from = html.indexOf('<body>'), to = html.indexOf('<svg', from), end = html.indexOf('</svg>', to), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   if (!w || from < 0 || to < 0) return html;
-  const moves = html.slice(to, end).includes('animation:'), several = w.panels.length > 1;
+  const moves = /animation:| data-ctl="/.test(html.slice(to, end)), several = w.panels.length > 1;
   const say = ({ cast, lines }, n) => `<section>\n<h2>Panel ${n + 1}${several ? ` of ${w.panels.length}` : ''}</h2>\n${cast.length ? `<p>${esc(cap(cast.join('; ')))}.</p>\n` : ''}${lines.map(([how, t]) => `<p>${esc(how)}: ${esc(t)}</p>\n`).join('')}</section>\n`;
   const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}${w.li ? `<p>License: CC ${w.li.toUpperCase()} 4.0</p>\n` : ''}</main>\n`;
   const still = moves ? `<button id="still" aria-pressed="false">Stop the motion</button>\n<scr` + `ipt>\ndocument.getElementById('still').onclick = e => {\n  const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true';\n  b.setAttribute('aria-pressed', stop);\n  document.getAnimations().forEach(a => { if (stop ? a.playState === 'running' : a.playState === 'paused' && a.effect.target.style.animationPlayState !== 'paused') a[stop ? 'pause' : 'play'](); });\n};\n<\/script>\n` : '';
