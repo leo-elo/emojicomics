@@ -8,6 +8,14 @@
   <copyright>© 2027 Leonardo Flores</copyright>
   <atom:link href="https://emojicomics.net/feed.xml" rel="self" type="application/rss+xml"/>
   <item>
+    <title>Welcome to Emoji Comics #2</title>
+    <link>https://emojicomics.net/#welcome/2</link>
+    <guid isPermaLink="false">https://emojicomics.net/comics/ec2.html</guid>
+    <pubDate>Sat, 02 Jan 2027 05:00:00 GMT</pubDate>
+    <category>Welcome</category>
+    <description>&lt;p&gt;&lt;a href=&quot;https://emojicomics.net/#welcome/2&quot;&gt;&lt;img src=&quot;https://emojicomics.net/images/ec2.png&quot; alt=&quot;A three-panel comic with emoji characters. Panel 1: slightly smiling face. Caption: I created a tool which allows me to create comics using emoji and code. Slightly smiling face thinks: Are you my creator? Panel 2: face with raised eyebrow. Caption: I vibe coded it with Claude. Face with raised eyebrow says: What's that? Face with raised eyebrow says: Who's Claude? Panel 3: grimacing face. Caption: It's an AI system. Grimacing face says: AI!? Grimacing face thinks: Am I AI?&quot;&gt;&lt;/a&gt;&lt;/p&gt;&lt;p&gt;I created a tool which allows me to create comics using emoji and code.&lt;/p&gt;</description>
+  </item>
+  <item>
     <title>Welcome to Emoji Comics #1</title>
     <link>https://emojicomics.net/#welcome/1</link>
     <guid isPermaLink="false">https://emojicomics.net/comics/ec1.html</guid>
