@@ -301,7 +301,7 @@
     showing(i < 0 ? 'home' : 'story');
     if (i >= 0) showStory(i);
   }
-  window.addEventListener('hashchange', route);
+  window.addEventListener('hashchange', () => { route(); counted(); });
 
   // panel by panel, on small screens and touchscreens: which panel is showing (-1: the whole comic)
   const small = matchMedia('(max-width: 700px), (max-height: 500px), (pointer: coarse)');
@@ -397,7 +397,7 @@
     swipes(d);
   };
   // these replace the address, so the Back button returns to the page before the comic
-  const go = () => { history.replaceState(null, '', address(s, c)); show(); };
+  const go = () => { history.replaceState(null, '', address(s, c)); show(); counted(); };
   const comic = n => { c = n; go(); }, series = n => { s = n; c = SERIES[s].comics.length - 1; go(); };
   $('first').onclick = () => comic(0);
   $('previous').onclick = () => comic(c - 1);
@@ -450,7 +450,18 @@
   $('full').hidden = !request;
   $('full').onclick = () => (document.fullscreenElement || document.webkitFullscreenElement ? exit.call(document) : request.call(root));
 
+  // page counts without cookies (goatcounter.com), only on emojicomics.net: the first page, each story and each comic
+  const counted = () => window.goatcounter?.count?.({ referrer: location.href });   // the first one is counted when count.js loads
   route();
+  if (/^(www\.)?emojicomics\.net$/.test(location.hostname)) {
+    const is = kind => $('page').classList.contains(kind), script = document.createElement('script');
+    window.goatcounter = {
+      path: () => is('home') ? '/' : '/' + decodeURIComponent(location.hash),
+      title: () => is('home') ? 'Emoji Comics' : is('story') ? SERIES.find((_, i) => storyAddress(i) === decodeURIComponent(location.hash)).title : `${SERIES[s].title} #${SERIES[s].comics[c][2] || c + 1}`
+    };
+    script.dataset.goatcounter = 'https://emojicomics.goatcounter.com/count'; script.async = true; script.src = 'https://gc.zgo.at/count.js';
+    document.body.append(script);
+  }
 </script>
 </body>
 </html>
