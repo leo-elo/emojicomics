@@ -28,7 +28,7 @@ function slotsFrom(was, now) {
 // tells the timer that the plan changed. If it can't, the job still looks by itself a few times a day
 const tick = () => site.call('/actions/workflows/timer.yml/dispatches', { method: 'POST', body: { ref: 'main' } }).catch(e => console.error(e));
 // changes the plan. fn gets the newest one, which may have changed elsewhere, and can return files to save with it
-async function plan(fn) { let now; await desk.edit('Control panel', async snap => { now = await snap.json('queue.json'); const was = structuredClone(now), files = await fn(now) || {}; slotsFrom(was, now); return { ...files, 'queue.json': write(now) }; }); state = now; tick(); }
+async function plan(fn) { let now; await desk.edit('Control panel', async snap => { now = await snap.json('queue.json'); const was = structuredClone(now), files = await fn(now) || {}; slotsFrom(was, now); L.nameAll(now, series); return { ...files, 'queue.json': write(now) }; }); state = now; tick(); }
 const change = (fn, done = 'Saved') => run('Saving…', async () => { await plan(fn); draw(); }, done);
 
 // ---- Entering ----
@@ -116,7 +116,6 @@ function draw() {
 const showDate = d => d.toLocaleString('en-US', { timeZone: state.zone, weekday: 'short', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 const allStories = () => [...series, ...state.stories.filter(t => !series.some(s => s.story === t.story))];
 const today = () => L.local(new Date(), state.zone);
-const nextName = () => { const n = Math.max(0, ...[...series.flatMap(s => s.comics.map(c => c[0])), ...state.items.map(i => i.name)].map(x => +(/^ec(\d+)$/.exec(x) || [0, 0])[1])); return 'ec' + (n + 1); };
 const chips = i => Object.entries(L.CHANNELS).filter(([c]) => i.to[c]).map(([c, name]) => { const d = i.done && i.done[c], f = i.fail && i.fail[c]; return el('span', { className: 'chip' + (d ? ' done' : f ? ' fail' : ''), textContent: name + (d ? ' ✓' : f ? ' ✕' : ''), title: f ? f.why : '' }); });
 const ask = text => confirm(text);
 function modal(title, ...kids) { const d = el('dialog', {}, el('h2', { textContent: title }), ...kids); document.body.append(d); d.onclose = () => d.remove(); d.showModal(); return d; }
@@ -127,14 +126,14 @@ const reload = btnText => btn(btnText || 'Refresh', () => run('Loading…', asyn
 
 // ---- Schedule ----
 function schedule() {
-  const when = L.forecast(state), soon = state.items.filter(i => i.when !== 'draft').sort((a, b) => (when.get(a.id) || 9e15) - (when.get(b.id) || 9e15)), drafts = state.items.filter(i => i.when === 'draft');
+  const when = L.forecast(state), places = L.places(state, series), soon = state.items.filter(i => i.when !== 'draft').sort((a, b) => (when.get(a.id) || 9e15) - (when.get(b.id) || 9e15)), drafts = state.items.filter(i => i.when === 'draft');
   const pick = el('input', { type: 'file', accept: '.html,.htm,text/html', multiple: true, hidden: true, onchange: () => add([...pick.files]) });
   const drop = el('div', { className: 'drop', ondragover: e => { e.preventDefault(); drop.classList.add('over'); }, ondragleave: () => drop.classList.remove('over'), ondrop: e => { e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]); } },
     btn('Add comics', () => pick.click(), 'main'), pick, el('p', { className: 'soft', textContent: 'Choose comics saved with Emoji Comics Builder, or drop them here.' }));
   const row = i => {
     const q = i.when === 'queue' && state.queues.find(q => q.id === i.queue), mates = q ? state.items.filter(o => o.when === 'queue' && o.queue === q.id) : [], at = mates.indexOf(i), t = when.get(i.id), failed = Object.entries(i.fail || {}).filter(([c]) => i.to[c]), going = t && t <= Date.now() || Object.keys(i.done || {}).length;
     const move = n => change(s => { const a = s.items, x = a.findIndex(o => o.id === i.id), y = a.findIndex(o => o.id === mates[at + n].id); if (x >= 0 && y >= 0) swap(a, x, y); });
-    return el('div', { className: 'row' }, thumb(i.id), el('div', { className: 'mid' }, el('h3', { textContent: i.title || i.name }), el('div', { className: 'soft', textContent: `${i.story} · ${i.name}${i.film ? ` · video, ${i.film.secs} seconds` : ''}` }),
+    return el('div', { className: 'row' }, thumb(i.id), el('div', { className: 'mid' }, el('h3', { textContent: i.title || i.name }), el('div', { className: 'soft', textContent: `${i.story}${places.has(i.id) ? `, part ${places.get(i.id).part}` : ''} · ${i.name}${i.film ? ` · video, ${i.film.secs} seconds` : ''}` }),
       i.when === 'draft' ? null : el('div', { className: 'when', textContent: state.paused ? 'Paused' : t ? (going ? (failed.some(([, f]) => f.n > 2) ? 'Needs your attention' : 'Publishing') : showDate(t)) : q && q.paused ? `${q.name} is paused` : 'No time in its queue' }), q ? el('div', { className: 'soft', textContent: `${q.name}, number ${at + 1}` }) : null,
       el('div', {}, ...chips(i)), ...failed.map(([c, f]) => el('div', { className: 'bad-text', textContent: `${L.CHANNELS[c]}: ${f.why}` }))),
       el('div', { className: 'acts' }, mates.length > 1 ? btn('↑', () => move(-1), 'small', { disabled: at === 0, title: 'Earlier in its queue' }) : null, mates.length > 1 ? btn('↓', () => move(1), 'small', { disabled: at === mates.length - 1, title: 'Later in its queue' }) : null,
@@ -148,7 +147,7 @@ async function add(files) {
   await run('Adding…', async () => {
     for (const f of files) {
       const html = await f.text(), p = await paint(html), w = wordsOf(html), id = 'c' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), had = L.undress(html);
-      const item = { id, name: nextName(), story: allStories().slice(-1)[0]?.story || '', title: '', desc: had.desc || w.desc, alt: w.alt, size: p.size, to: { site: true, ...Object.fromEntries(L.SOCIAL.map(c => [c, !!state.accounts[c]])) }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
+      const item = { id, name: '', story: allStories().slice(-1)[0]?.story || '', title: '', desc: had.desc || w.desc, alt: w.alt, size: p.size, to: { site: true, ...Object.fromEntries(L.SOCIAL.map(c => [c, !!state.accounts[c]])) }, say: {}, when: 'draft', at: '', queue: state.queues[0]?.id || '' };
       let film = {};
       if (moves(html)) try { const v = await videos(id, html, 12); item.film = v.film; film = v.files; say('Adding…', false, true); } catch (e) { console.error(e); without = ` without a video: ${e.message}`; }
       await plan(s => { s.items.push(item); return { ...media(id, html, p), ...film }; });
@@ -175,27 +174,32 @@ function start_() {
 }
 // the editor of something planned
 function edit(item) {
-  const i = structuredClone(item), story = () => allStories().find(s => s.story === i.story), onSite = !i.to.site && series.some(s => s.comics.some(c => c[0] === i.name)), part = () => { const s = series.find(s => s.story === i.story), k = s ? s.comics.findIndex(c => c[0] === i.name) : -1; return k >= 0 ? k + 1 : (s ? s.comics.length : 0) + 1; };
-  const info = () => { const s = story(), n = part(), own = series.flatMap(s => s.comics).find(c => c[0] === i.name), number = own ? own[2] : L.nextNumber(series); return { number, title: i.title || (s ? `${s.title} #${number}` : ''), desc: i.desc, storytitle: s ? s.title : '', story: i.story, part: n, link: L.link(i.story, n) }; };
+  const i = structuredClone(item), story = () => allStories().find(s => s.story === i.story), onSite = !i.to.site && series.some(s => s.comics.some(c => c[0] === i.name));
+  // its part and number: the ones it has on the website, or the ones it will have in the plan as it's now in this window
+  const place = () => {
+    for (const s of series) { const k = s.comics.findIndex(c => c[0] === i.name); if (k >= 0 && (onSite || i.done && i.done.site)) return { part: k + 1, number: s.comics[k][2] }; }
+    const s = structuredClone(state), one = structuredClone(i); one.to.site = true; if (one.when === 'date') one.at = at.value; delete one.done; delete one.named; L.put(s, one); return L.places(s, series).get(i.id);
+  };
+  const info = () => { const s = story(), { part: n, number } = place(); return { number, title: i.title || (s ? `${s.title} #${number}` : ''), desc: i.desc, storytitle: s ? s.title : '', story: i.story, part: n, link: L.link(i.story, n) }; };
   let html = null, newPictures = null;
   const view = el('div'), show = () => view.replaceChildren(preview(html));
   desk.now().then(s => s.text(`comics/${i.id}.html`)).then(t => { html ??= t; show(); filmed(); }, e => view.replaceChildren(el('p', { className: 'bad-text', textContent: e.message })));
   const title = el('input', { value: i.title, oninput: e => { i.title = e.target.value; posts(); } }), desc = el('textarea', { value: i.desc, oninput: e => { i.desc = e.target.value; posts(); } }), alt = el('textarea', { value: i.alt, oninput: e => { i.alt = e.target.value; } });
-  const name = el('input', { value: i.name, disabled: onSite || !!(i.done && i.done.site), oninput: e => { i.name = e.target.value.trim(); } });
+  const name = el('input', { value: i.name, disabled: true, title: 'ec and the number of the comic, in order of publication' });
   const pick = el('select', { disabled: onSite || !!(i.done && i.done.site), onchange: () => { i.story = pick.value; posts(); } }, ...allStories().map(s => new Option(s.title, s.story))); pick.value = i.story;
   const box = el('div'), LIMIT = { bluesky: 300, instagram: 2200, facebook: 60000, email: 60000 };
-  function posts() {
-    title.placeholder = info().title;
-    for (const c of L.SOCIAL) { const a = areas[c]; if (i.say[c] === undefined) a.value = L.words(state, i, c, info()); const n = L.letters(a.value); counts[c].textContent = `${n} of ${LIMIT[c]}`; counts[c].classList.toggle('bad-text', n > LIMIT[c]); a.closest('label').hidden = !i.to[c]; resets[c].hidden = !i.to[c] || i.say[c] === undefined; }
+  function posts(typing) {
+    const now = info(); title.placeholder = now.title; name.value = onSite || i.done && i.done.site ? i.name : 'ec' + now.number;
+    for (const c of L.SOCIAL) { const a = areas[c]; if (c !== typing) a.value = i.say[c] === '' ? '' : L.words(state, i, c, now); const n = L.letters(a.value); counts[c].textContent = `${n} of ${LIMIT[c]}`; counts[c].classList.toggle('bad-text', n > LIMIT[c]); a.closest('label').hidden = !i.to[c]; resets[c].hidden = !i.to[c] || i.say[c] === undefined; }
   }
   const areas = {}, counts = {}, resets = {};
   for (const c of L.SOCIAL) {
-    areas[c] = el('textarea', { rows: 6, oninput: e => { i.say[c] = e.target.value; posts(); } }); counts[c] = el('span', { className: 'count' });
+    areas[c] = el('textarea', { rows: 6, oninput: e => { i.say[c] = L.marked(e.target.value, info()); posts(c); } }); counts[c] = el('span', { className: 'count' });
     resets[c] = btn('Use the usual words', () => { delete i.say[c]; posts(); }, 'small');
     box.append(field(c === 'email' ? 'Email to subscribers (the first line is the subject)' : `${L.CHANNELS[c]} post`, areas[c], counts[c]), resets[c]);
   }
-  const at = el('input', { type: 'datetime-local', value: i.at || `${today().day}T09:00`, onchange: () => { i.at = at.value; } }), q = el('select', { onchange: () => { i.queue = q.value; } }, ...state.queues.map(q => new Option(q.name, q.id))); q.value = i.queue;
-  const atBox = field(`Date and time (${state.zone.replace('_', ' ')})`, at), qBox = field('Queue', q), how = el('select', { onchange: () => { i.when = how.value; whens(); } }, new Option('Draft: not scheduled', 'draft'), new Option('On a date', 'date'), new Option('Next in a queue', 'queue')); how.value = i.when;
+  const at = el('input', { type: 'datetime-local', value: i.at || `${today().day}T09:00`, onchange: () => { i.at = at.value; posts(); } }), q = el('select', { onchange: () => { i.queue = q.value; posts(); } }, ...state.queues.map(q => new Option(q.name, q.id))); q.value = i.queue;
+  const atBox = field(`Date and time (${state.zone.replace('_', ' ')})`, at), qBox = field('Queue', q), how = el('select', { onchange: () => { i.when = how.value; whens(); posts(); } }, new Option('Draft: not scheduled', 'draft'), new Option('On a date', 'date'), new Option('In a queue', 'queue')); how.value = i.when;
   const whens = () => { atBox.hidden = i.when !== 'date'; qBox.hidden = i.when !== 'queue'; }; whens();
   const file = el('input', { type: 'file', accept: '.html,.htm,text/html', hidden: true, onchange: async () => { try { const t = await file.files[0].text(); newPictures = await paint(t); html = t; i.size = newPictures.size; show(); filmed(); wrong.textContent = 'The new version is saved when you click Save.'; } catch (e) { wrong.textContent = e.message; } } });
   const wrong = el('p', { className: 'bad-text', role: 'alert' });
@@ -203,8 +207,7 @@ function edit(item) {
   const filmed = () => { const m = !!html && moves(html); filmBox.hidden = !m; secsBox.hidden = !asFilm.checked; return m && asFilm.checked; };
   const save = async () => {
     wrong.textContent = '';
-    const used = [...series.flatMap(s => s.comics.map(c => c[0])), ...state.items.filter(o => o.id !== i.id && o.to.site).map(o => o.name)];
-    const no = i.to.site && !/^[a-z0-9][a-z0-9-]*$/i.test(i.name) ? 'The file name can have letters, numbers and hyphens.' : i.to.site && !(i.done && i.done.site) && used.includes(i.name) ? `There is already a comic called ${i.name}.` : !i.story ? 'Choose a story.' : !Object.values(i.to).some(Boolean) ? 'Choose where to publish it.' : i.when === 'date' && !at.value ? 'Choose a date.' : i.when === 'queue' && !i.queue ? 'Make a queue first.'
+    const no = !i.story ? 'Choose a story.' : !Object.values(i.to).some(Boolean) ? 'Choose where to publish it.' : i.when === 'date' && !at.value ? 'Choose a date.' : i.when === 'queue' && !i.queue ? 'Make a queue first.'
       : !i.to.site && !onSite ? 'This comic is not on the website yet, so it has to go there too.' : L.SOCIAL.map(c => i.to[c] && L.letters(areas[c].value) > LIMIT[c] ? `The ${L.CHANNELS[c]} post is too long.` : '').find(Boolean);
     const film = html ? filmed() : !!i.film;
     if (no || film && !(+secs.value >= 3 && +secs.value <= 90)) { wrong.textContent = no || 'Choose from 3 to 90 seconds of video.'; return; }
@@ -214,7 +217,7 @@ function edit(item) {
       if (busy) return;
       busy = 1; try { const v = await videos(i.id, html, +secs.value, t => { wrong.textContent = t; }); i.film = v.film; film_ = v.files; wrong.textContent = ''; } catch (e) { wrong.textContent = e.message; return; } finally { busy = 0; }
     } else if (!film && i.film) { delete i.film; film_ = noVideos(i.id); }
-    if (await change(s => { const k = s.items.findIndex(o => o.id === i.id); if (k < 0) throw new Error('It was published or deleted meanwhile'); const was = s.items[k]; s.items[k] = { ...i, done: was.done, fail: was.fail }; return { ...(newPictures ? media(i.id, html, newPictures) : {}), ...film_ }; })) { if (newPictures) { pictures.delete(i.id); draw(); } d.close(); } else wrong.textContent = $('say').textContent;
+    if (await change(s => { const k = s.items.findIndex(o => o.id === i.id); if (k < 0) throw new Error('It was published or deleted meanwhile'); const was = s.items[k]; L.put(s, { ...i, name: was.name, named: was.named, done: was.done, fail: was.fail }); return { ...(newPictures ? media(i.id, html, newPictures) : {}), ...film_ }; })) { if (newPictures) { pictures.delete(i.id); draw(); } d.close(); } else wrong.textContent = $('say').textContent;
   };
   const remove = async () => { if (ask(`Delete ${i.title || i.name} from the control panel?${onSite ? ' It stays on the website.' : ''}`) && await change(s => { s.items = s.items.filter(o => o.id !== i.id); return { ...Object.fromEntries(Object.keys(media(i.id, '', {})).map(f => [f, null])), ...(item.film ? noVideos(i.id) : {}) }; }, 'Deleted')) d.close(); };
   const where = el('div', {}, ...Object.entries(L.CHANNELS).map(([c, n]) => check(n, i.to[c], v => { i.to[c] = v; posts(); }, { disabled: !!(i.done && i.done[c]) || c === 'site' && onSite })), ...L.SOCIAL.filter(c => !state.accounts[c]).map(c => el('p', { className: 'soft', textContent: `${L.CHANNELS[c]} is not connected yet (see Accounts).` })));

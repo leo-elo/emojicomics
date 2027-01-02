@@ -5,7 +5,7 @@ export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Insta
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- What is planned: queue.json, in the private repository ----
-// items: { id, name (its file on the site), story, final (true: the last one of its story), title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
+// items: { id, name (its file on the site: see nameAll), named (true: the job gave it its final name), story, final (true: the last one of its story), title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
 //          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } },
 //          film: { secs, size } when it's posted as a video (its files: see videoFiles) }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
@@ -172,6 +172,38 @@ export async function publishFiles(snap, item, story, files, day) {
   };
   out['feed.xml'] = await feed(snap, series, out);
   return { part, number, title, storytitle: s.title, files: out };
+}
+// the part and number each planned comic will have: a Map from its id. They go in the order they will be published: by their times,
+// then what has no time yet in its queue, and then the drafts, so a new comic comes last in its story
+export function places(state, series, now = new Date()) {
+  const when = forecast(state, now), rank = i => when.has(i.id) ? 0 : i.when === 'draft' ? 2 : 1, out = new Map(), parts = {}; let number = nextNumber(series);
+  const turn = new Map([...when.keys()].map((id, k) => [id, k]));   // at the same time: as the job takes them (see due)
+  const list = state.items.filter(i => i.to.site && !(i.done && i.done.site) && !(i.named && listed(series, i.name))).sort((a, b) => rank(a) - rank(b) || (rank(a) ? 0 : when.get(a.id) - when.get(b.id) || turn.get(a.id) - turn.get(b.id)));
+  for (const i of list) { const s = series.find(s => s.story === i.story); parts[i.story] ??= s ? s.comics.length : 0; out.set(i.id, { part: ++parts[i.story], number: number++ }); }
+  return out;
+}
+const listed = (series, name) => series.some(s => s.comics.some(c => c[0] === name));
+// a comic's file on the website is called ec and its number. Until it's published, its name follows its place in the plan
+export function nameAll(state, series) { const p = places(state, series); for (const i of state.items) if (p.has(i.id)) i.name = 'ec' + p.get(i.id).number; }
+// its final name, when the job publishes it (named: it was given). If the job stopped after putting it on the website, it keeps it
+export function finalName(state, series, item) {
+  if (item.named && listed(series, item.name)) return item.name;
+  const name = 'ec' + nextNumber(series), taken = n => listed(series, n) || state.items.some(o => o.id !== item.id && o.named && o.name === n); let n = name, k = 2;
+  while (taken(n)) n = `${name}-${k++}`;
+  return n;
+}
+// puts a changed item in the plan: one that enters a queue goes to its end
+export function put(state, item) {
+  const k = state.items.findIndex(o => o.id === item.id), was = state.items[k]; if (k < 0) return;
+  state.items[k] = item;
+  if (item.when === 'queue' && (was.when !== 'queue' || was.queue !== item.queue)) state.items.push(...state.items.splice(k, 1));
+}
+// the words someone wrote for a post, with its number, part and link as marks, so that they are right whenever it's published
+export function marked(text, { link, part, number, storytitle }) {
+  const plain = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (link) text = text.replace(new RegExp(plain(link) + '(?!\\w)', 'g'), () => '{link}');
+  if (storytitle) text = text.replace(new RegExp(plain(storytitle) + `( #?)${number}(?!\\d)`, 'g'), (_, a) => `{storytitle}${a}{number}`);
+  return text.replace(new RegExp(`\\b(part )${part}(?!\\d)`, 'gi'), (_, a) => `${a}{part}`);
 }
 // the words of a post, from the item's own or the usual ones
 export const words = (state, item, channel, info) => ((item.say && item.say[channel]) || (state.say[channel] ?? SAY[channel])).replace(/\{(title|desc|link|storytitle|story|part|number)\}/g, (_, k) => String(info[k] ?? '')).replace(/\n{3,}/g, '\n\n').trim();

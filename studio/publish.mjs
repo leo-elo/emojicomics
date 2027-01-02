@@ -157,6 +157,10 @@ async function send(id) {
   const ok = (c, where) => save(n => { const i = find(n); if (!i) return; (i.done ||= {})[c] = where; if (i.fail) delete i.fail[c]; note(n, `${i.name}: published on ${L.CHANNELS[c]}`); });
   const no = (c, e, last) => save(n => { const i = find(n); if (!i) return; const f = (i.fail ||= {})[c] ||= { n: 0 }; f.n = last ? 9 : f.n + 1; f.why = e.message; note(n, `${i.name}: not published on ${L.CHANNELS[c]}. ${e.message}`, true); });
   const wants = c => item.to[c] && !(item.done && item.done[c]) && !(item.fail && item.fail[c] && item.fail[c].n > 2);
+  if (wants('site')) {   // its name is settled, and written down, before it goes to the website
+    const name = L.finalName(s, L.readSeries(await (await site.now()).text('index.html')), item);
+    await save(n => { const i = find(n); if (i) { i.name = name; i.named = true; } }); item.name = name;
+  }
   const meta = wants('instagram') || wants('facebook'), host = film && meta ? Object.fromEntries(Object.entries(L.hosted(item.name)).map(([k, path]) => [path, film[k]])) : {};
   let info;
   if (wants('site')) {
