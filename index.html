@@ -31,32 +31,34 @@
   :root { --yellow: #fde801; --btn: 44px; }
   * { box-sizing: border-box; }
   [hidden] { display: none !important; }
+  html { font-size: clamp(87.5%, 75% + 1vmin, 200%); }   /* every size of letters is in rem, so all of them grow with the screen */
   html, body { margin: 0; height: 100%; background: #000; overscroll-behavior: none; }
   body { color: #fff; font-family: "Comic Sans MS", "Chalkboard SE", "Comic Neue", cursive, sans-serif; overflow: hidden; }
   #page { position: fixed; inset: 0; display: grid; grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr); gap: 6px; background: #000;
     padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left)); }
   header { text-align: center; }
-  h1 { margin: 0; color: var(--yellow); font-size: clamp(1.5rem, 5vmin + 0.5rem, 3rem); line-height: 1.15; }
-  h2 { margin: 0; color: #fff; font-size: clamp(1rem, 2vmin + 0.5rem, 1.5rem); line-height: 1.3; font-weight: normal; }
+  h1 { margin: 0; color: var(--yellow); font-size: clamp(1.5rem, 5vmin + 0.5rem, 2.5rem); line-height: 1.15; }
+  .home h1 { font-size: min(14.8vw, 15vmin + 1.5rem); line-height: 1.1; }   /* on the first page, three times larger, or as wide as the screen */
+  h2 { margin: 0; color: #fff; font-size: clamp(1rem, 2vmin + 0.5rem, 1.25rem); line-height: 1.3; font-weight: normal; }
   h1 a { color: inherit; text-decoration: none; }
 
   /* the first page: every story in a caption, with links to its first and latest comics */
-  #stories { --wide: min(100%, 44rem, max(20rem, 90vh)); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
+  #stories { --wide: min(100%, 44rem, max(20rem, 68vh)); min-height: 0; overflow-y: auto; display: flex; flex-direction: column; padding: 4px; }
   .home main, .home #series, .home #view, .home #still, .home #home, .story main, .story #view, .story #still, .panels #home, .panels #tools a { display: none !important; }
   #page:not(.home) #stories { display: none; }
   #stories div { flex: none; align-self: center; width: var(--wide); display: flex; align-items: center; gap: 14px; margin: 9px 0; }   /* as wide as the newest comic */
   #storiesTitle { flex: none; margin: auto 0 0; color: var(--yellow); text-align: center; font-weight: bold; } #stories div:last-child { margin-bottom: auto; }   /* in the middle of the screen */
-  #stories h3 { flex: 1 1 0; min-width: 0; margin: 0; color: #fff; font-size: clamp(1.25rem, 2vmin + 0.75rem, 1.75rem); line-height: 1.2; font-weight: bold; }
+  #stories h3 { flex: 1 1 0; min-width: 0; margin: 0; color: #fff; font-size: 1.25rem; line-height: 1.2; font-weight: bold; }
   #stories h3 a { display: flex; align-items: center; gap: 0.6em; padding: 0.55em 0.9em; color: #000; border-radius: 18px; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories h3 a:hover, #series a:hover { text-decoration: underline; } }
   #stories span { font: 1.9em/1.1 "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif; }
   #stories p { display: flex; gap: 10px; margin: 0; }
-  #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+  #stories p a { display: grid; place-items: center; min-width: 4.75rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
-  @media (max-width: 700px), (max-height: 500px) { #stories p { flex-direction: column; align-self: stretch; gap: 6px; } #stories p a { flex: 1 1 0; min-height: 0; line-height: 1.1; } }   /* together, as high as the story */
-  #latest { flex: none; align-self: center; width: var(--wide); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
+  @media (max-width: 700px), (max-height: 500px) { #stories p { flex-direction: column; align-self: stretch; gap: 6px; } #stories p a { flex: 1 1 0; min-width: 5.25rem; min-height: 0; line-height: 1.1; } }   /* together, as high as the story */
+  #latest { container-type: inline-size; flex: none; align-self: center; width: var(--wide); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
   #latest img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 3px solid var(--color); border-radius: 10px; background: #000; }
-  #latest strong, #latest time { display: block; } #latest strong { color: var(--yellow); font-size: 1.5rem; line-height: 1.2; } #latest time { margin-bottom: 5px; font-size: 0.875rem; }
+  #latest strong, #latest time { display: block; } #latest strong { color: var(--yellow); font-size: 1.5rem; font-size: clamp(1.125rem, 6.5cqi, 3rem); line-height: 1.2; }   /* grows with the picture */ #latest time { margin-bottom: 5px; font-size: 0.875rem; }
   .next { display: block; margin: 0 -10vw; font-size: 0.875rem; } #latest .next { margin: 0; }
   @media (hover: hover) { #latest:hover img { border-color: #fff; } #latest:hover strong { text-decoration: underline; } }
   #series a { color: inherit; text-decoration: none; }
@@ -126,7 +128,7 @@
     :root { --btn: 40px; }
     #page { gap: 4px; padding-top: 4px; padding-bottom: 4px; }
     header { display: flex; justify-content: center; align-items: baseline; gap: 14px; }
-    h1 { font-size: 1.25rem; } h2 { font-size: 1rem; } #part { font-size: 0.875rem; }
+    h1 { font-size: 1.25rem; } .home h1 { font-size: 3.75rem; } h2 { font-size: 1rem; } #part { font-size: 0.875rem; }
     main { grid-template: "l c u" auto "l c r" minmax(0, 1fr) "l c d" auto "l p d" auto / auto minmax(0, 1fr) auto; }
     #up { flex-direction: column; }
     footer { min-height: 32px; } #tools button, #tools a { width: 32px; height: 32px; }
