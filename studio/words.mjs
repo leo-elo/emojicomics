@@ -23,14 +23,14 @@ export function wordsIn(html, names) {
     });
     return { cast, lines };
   });
-  return { cr: (d.cr || '').trim(), panels };
+  return { cr: (d.cr || '').trim(), li: /^by(-nc)?(-sa|-nd)?$/.test(d.li) ? d.li : '', panels };
 }
 export function readable(html, title, names) {
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])), w = wordsIn(html, names), from = html.indexOf('<body>'), to = html.indexOf('<svg', from), end = html.indexOf('</svg>', to), cap = t => t.charAt(0).toUpperCase() + t.slice(1);
   if (!w || from < 0 || to < 0) return html;
   const moves = html.slice(to, end).includes('animation:'), several = w.panels.length > 1;
   const say = ({ cast, lines }, n) => `<section>\n<h2>Panel ${n + 1}${several ? ` of ${w.panels.length}` : ''}</h2>\n${cast.length ? `<p>${esc(cap(cast.join('; ')))}.</p>\n` : ''}${lines.map(([how, t]) => `<p>${esc(how)}: ${esc(t)}</p>\n`).join('')}</section>\n`;
-  const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}</main>\n`;
+  const text = `\n<main id="words">\n<h1>${esc(title || 'Comic')}</h1>\n${w.panels.map(say).join('')}${w.cr ? `<p>${esc(w.cr)}</p>\n` : ''}${w.li ? `<p>License: CC ${w.li.toUpperCase()} 4.0</p>\n` : ''}</main>\n`;
   const still = moves ? `<button id="still" aria-pressed="false">Stop the motion</button>\n<scr` + `ipt>\ndocument.getElementById('still').onclick = e => {\n  const b = e.currentTarget, stop = b.getAttribute('aria-pressed') !== 'true';\n  b.setAttribute('aria-pressed', stop);\n  document.getAnimations().forEach(a => { if (stop ? a.playState === 'running' : a.playState === 'paused' && a.effect.target.style.animationPlayState !== 'paused') a[stop ? 'pause' : 'play'](); });\n};\n<\/script>\n` : '';
   const css = `  #words { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }\n${moves ? `  #still { position: fixed; left: 8px; top: 8px; z-index: 1; padding: 8px 12px; font: bold 16px sans-serif; color: #000; background: #fff; border: 3px solid #000; outline: 3px solid #fff; }\n  #still:not(:focus) { opacity: 0; pointer-events: none; }\n  @media (prefers-reduced-motion: reduce) { #still { display: none; } }\n` : ''}`;
   const head = html.slice(0, from).replace(/  #words \{[^\n]*\n(?:  (?:#still|@media \(prefers-reduced-motion: reduce\) \{ #still)[^\n]*\n)*/, '').replace('</style>', () => css + '</style>');

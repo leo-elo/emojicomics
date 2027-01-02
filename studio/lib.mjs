@@ -100,12 +100,12 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
   const at = html.indexOf('<title>'), to = html.indexOf('<style>');
   if (at < 0 || to < at) throw new Error('This file was not saved with Emoji Comics Builder');
   const year = Math.max(2027, +day.slice(0, 4)), url = `${SITE}/comics/${name}.html`, img = `${SITE}/images/${name}.png`, t = esc(title), d = esc(desc), a = esc(alt);
+  const { li = '' } = wordsIn(html, NAMES) || {}, cc = li && `CC ${li.toUpperCase()} 4.0`, deed = `https://creativecommons.org/licenses/${li}/4.0/`;   // the license chosen in the tool, if any
   const tags = `<title>${t} | Emoji Comics</title>
 <meta name="description" content="${d}">
 <meta name="author" content="Leonardo Flores">
-<meta name="copyright" content="© ${year} Leonardo Flores, CC BY 4.0">
-<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
-<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
+<meta name="copyright" content="© ${year} Leonardo Flores${cc && `, ${cc}`}">
+${li && `<link rel="license" href="${deed}">\n`}<meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
 <meta property="article:published_time" content="${day}">
@@ -123,7 +123,7 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
 <meta name="twitter:description" content="${d}">
 <meta name="twitter:image" content="${img}">
 `;
-  const head = html.slice(0, at).replace(/<!-- “[^\n]*” © [^\n]*-->\n/, '').replace('<html lang="en">\n', () => `<html lang="en">\n<!-- “${String(title).replace(/--+|[<>]/g, '-')}” © ${year} Leonardo Flores (https://leonardoflores.net), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) -->\n`);
+  const head = html.slice(0, at).replace(/<!-- “[^\n]*” © [^\n]*-->\n/, '').replace('<html lang="en">\n', () => `<html lang="en">\n<!-- “${String(title).replace(/--+|[<>]/g, '-')}” © ${year} Leonardo Flores (https://leonardoflores.net)${cc && `, ${cc} (${deed})`} -->\n`);
   return readable(head + tags + html.slice(to), title, NAMES);   // with its words, for screen readers
 }
 // the picture of a comic, in words: its panels in order, with the emoji and who says what
@@ -151,7 +151,7 @@ export async function feed(snap, series, files = {}) {
   <link>${SITE}/</link>
   <description>A creative project to explore comics &amp; emoji on the Web.</description>
   <language>en</language>
-  <copyright>© ${list.length ? list[0].day.slice(0, 4) : 2027} Leonardo Flores, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)</copyright>
+  <copyright>© ${list.length ? list[0].day.slice(0, 4) : 2027} Leonardo Flores</copyright>
   <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
 ${items.join('')}</channel>
 </rss>
