@@ -53,7 +53,7 @@
   #stories p { display: flex; gap: 10px; margin: 0; }
   #stories p a { display: grid; place-items: center; min-width: 5.25rem; min-height: 44px; padding: 0 12px; border: 2px solid var(--yellow); border-radius: 8px; font-size: 1.125rem; text-decoration: none; -webkit-tap-highlight-color: transparent; }
   @media (hover: hover) { #stories p a:hover { background: var(--yellow); color: #000; } }
-  @media (max-width: 700px), (max-height: 500px) { #stories p { flex-direction: column; } }
+  @media (max-width: 700px), (max-height: 500px) { #stories p { flex-direction: column; align-self: stretch; gap: 6px; } #stories p a { flex: 1 1 0; min-height: 0; line-height: 1.1; } }   /* together, as high as the story */
   #latest { flex: none; align-self: center; width: var(--wide); margin: 4px 0 12px; color: #fff; text-align: center; text-decoration: none; line-height: 1.35; -webkit-tap-highlight-color: transparent; }   /* the newest comic, under the title of the page */
   #latest img { display: block; width: 100%; height: auto; margin-bottom: 5px; border: 3px solid var(--color); border-radius: 10px; background: #000; }
   #latest strong, #latest time { display: block; } #latest time { margin-bottom: 5px; font-size: 0.875rem; }
