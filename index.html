@@ -250,14 +250,15 @@
     a.id = 'latest'; a.href = address(i, j); a.style.setProperty('--color', color(i)); a.append(time, img, title);
     $('stories').prepend(a);
   }
-  // under the newest comic, here and on its own page, when the next one comes out (next.json, written by studio/timer.mjs)
+  // under the newest comic, here and on its own page, when the next one comes out (next.json, written by studio/timer.mjs):
+  // TBD if none is scheduled, and nothing if the newest is the final one of its story (last in SERIES, marked in the control panel)
   let nextIssue = '';
   const nextLine = () => { const line = document.createElement('small'); line.className = 'next'; line.textContent = nextIssue; return line; };
   const isNewest = (i, j) => newest && newest.i === i && newest.j === j;
   fetch('next.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).then(({ at }) => {
     const t = new Date(at || 0), zone = { timeZone: 'America/New_York' };
-    if (!(t > new Date())) return;
-    nextIssue = `Next issue: ${t.toLocaleDateString('en-US', { ...zone, dateStyle: 'long' })} at ${t.toLocaleTimeString('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })} ET.`;
+    if (at ? !(t > new Date()) : at !== null || newest && SERIES[newest.i].last === newest.name) return;
+    nextIssue = !at ? 'Next issue: TBD' : `Next issue: ${t.toLocaleDateString('en-US', { ...zone, dateStyle: 'long' })} at ${t.toLocaleTimeString('en-GB', { ...zone, hour: '2-digit', minute: '2-digit' })} ET.`;
     if (newest) $('latest').append(nextLine());
     if (!$('page').matches('.home, .story') && isNewest(s, c)) { $('part').append(nextLine()); draw(); }
   }).catch(() => {});

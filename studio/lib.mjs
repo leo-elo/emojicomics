@@ -5,7 +5,7 @@ export const CHANNELS = { site: 'Website', bluesky: 'Bluesky', instagram: 'Insta
 export const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 // ---- What is planned: queue.json, in the private repository ----
-// items: { id, name (its file on the site), story, title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
+// items: { id, name (its file on the site), story, final (true: the last one of its story), title, desc, alt, to: { site, bluesky, instagram, facebook }, say: { bluesky, instagram, facebook },
 //          when: 'draft' | 'date' | 'queue', at: 'YYYY-MM-DDTHH:MM', queue: id, done: { channel: link }, fail: { channel: { n, why } },
 //          film: { secs, size } when it's posted as a video (its files: see videoFiles) }
 // queues: { id, name, days: [0-6], times: ['HH:MM'], paused, last: the last slot that was used (ISO) }
@@ -163,7 +163,7 @@ export async function publishFiles(snap, item, story, files, day) {
   let s = series.find(s => s.story === item.story);
   if (!s) { if (!story) throw new Error(`There is no story called ${item.story}`); series.push(s = { title: story.title, story: story.story, emoji: story.emoji, comics: [] }); }
   let n = s.comics.findIndex(c => c[0] === item.name);
-  if (n < 0) { if (series.some(o => o.comics.some(c => c[0] === item.name))) throw new Error(`${item.name} is already in another story`); n = s.comics.push([item.name, day, nextNumber(series)]) - 1; }
+  if (n < 0) { if (series.some(o => o.comics.some(c => c[0] === item.name))) throw new Error(`${item.name} is already in another story`); n = s.comics.push([item.name, day, nextNumber(series)]) - 1; delete s.last; if (item.final) s.last = item.name; }   // last: the final comic of the story
   const part = n + 1, number = s.comics[n][2], title = item.title || `${s.title} #${number}`;
   const out = {
     'index.html': writeSeries(index, series),
