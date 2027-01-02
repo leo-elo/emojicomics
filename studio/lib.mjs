@@ -103,7 +103,8 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
   const tags = `<title>${t} | Emoji Comics</title>
 <meta name="description" content="${d}">
 <meta name="author" content="Leonardo Flores">
-<meta name="copyright" content="© ${year} Leonardo Flores">
+<meta name="copyright" content="© ${year} Leonardo Flores, CC BY 4.0">
+<link rel="license" href="https://creativecommons.org/licenses/by/4.0/">
 <meta name="keywords" content="comics, webcomics, digital literature, electronic literature, creative coding">
 <link rel="canonical" href="${url}">
 <meta property="og:type" content="article">
@@ -122,7 +123,7 @@ export function dress(html, { name, title, desc, alt, day, story, part }) {
 <meta name="twitter:description" content="${d}">
 <meta name="twitter:image" content="${img}">
 `;
-  const head = html.slice(0, at).replace(/<!-- “[^\n]*” © [^\n]*-->\n/, '').replace('<html lang="en">\n', () => `<html lang="en">\n<!-- “${String(title).replace(/--+|[<>]/g, '-')}” © ${year} Leonardo Flores (https://leonardoflores.net) -->\n`);
+  const head = html.slice(0, at).replace(/<!-- “[^\n]*” © [^\n]*-->\n/, '').replace('<html lang="en">\n', () => `<html lang="en">\n<!-- “${String(title).replace(/--+|[<>]/g, '-')}” © ${year} Leonardo Flores (https://leonardoflores.net), CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) -->\n`);
   return readable(head + tags + html.slice(to), title, NAMES);   // with its words, for screen readers
 }
 // the picture of a comic, in words: its panels in order, with the emoji and who says what
@@ -150,7 +151,7 @@ export async function feed(snap, series, files = {}) {
   <link>${SITE}/</link>
   <description>A creative project to explore comics &amp; emoji on the Web.</description>
   <language>en</language>
-  <copyright>© ${list.length ? list[0].day.slice(0, 4) : 2027} Leonardo Flores</copyright>
+  <copyright>© ${list.length ? list[0].day.slice(0, 4) : 2027} Leonardo Flores, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/)</copyright>
   <atom:link href="${SITE}/feed.xml" rel="self" type="application/rss+xml"/>
 ${items.join('')}</channel>
 </rss>
