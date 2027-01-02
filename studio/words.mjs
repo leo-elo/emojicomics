@@ -10,7 +10,8 @@ export function wordsIn(html, names) {
   const panels = [...svg.matchAll(/data-p="(\d+)"/g)].map(q => all.get(+q[1])).filter(Boolean).map(p => {
     // from top to bottom, and from left to right
     const items = p.items.filter(i => at.has(i.id)).map(i => ({ i, x: at.get(i.id)[0], y: at.get(i.id)[1] })).sort((a, b) => a.y + a.x * 0.1 - b.y - b.x * 0.1), faces = items.filter(o => o.i.k === 'emoji'), name = e => names.get(e) || e;
-    const cast = faces.map(({ i }) => [name(i.e), ...[i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
+    const chance = i => p.items.some(c => c.k === 'controls' && c.rs && c.op > 0 && (c.fo === i.id || !faces.some(o => o.i.id === c.fo)));   // its motion is random
+    const cast = faces.map(({ i }) => [name(i.e), ...(chance(i) ? ['moving at random'] : []), ...[chance(i) ? '' : i.mo, i.tr].filter(k => moves[k]).map(k => moves[k])].join(', '));
     const lines = items.filter(o => o.i.k !== 'emoji' && (o.i.t || '').trim()).map(({ i, x, y }) => {
       const has = k => new RegExp(`\\[${k}\\][\\s\\S]*\\[/${k}\\]`, 'i').test(i.t), words = i.t.replace(/\[\/?(sh|[bisuf])\]/gi, '').replace(/\u2060/g, '').replace(/\s+/g, ' ').trim();
       const how = [has('f') && 'floating', has('sh') && 'shaking'].filter(Boolean).join(' and '), said = i.k === 'speech' || i.k === 'thought'; let who = null;
